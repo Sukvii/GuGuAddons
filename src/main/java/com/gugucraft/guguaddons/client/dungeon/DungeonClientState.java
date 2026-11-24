@@ -1,0 +1,81 @@
+package com.gugucraft.guguaddons.client.dungeon;
+
+import java.util.List;
+
+import com.gugucraft.guguaddons.GuGuAddons;
+import com.gugucraft.guguaddons.dungeon.net.DungeonStateS2CPayload;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+/** Client copy of the local player's run state, counted down locally between server updates. */
+@EventBusSubscriber(modid = GuGuAddons.MODID, value = Dist.CLIENT)
+public final class DungeonClientState {
+    private static long clientTicks;
+    private static int runId;
+    private static long endTick;
+    private static List<BlockPos> extractionPoints = List.of();
+    private static long channelStartTick;
+    private static int channelTotal;
+
+    private DungeonClientState() {
+    }
+
+    public static void apply(DungeonStateS2CPayload payload) {
+        runId = payload.runId();
+        if (runId == 0) {
+            reset();
+            return;
+        }
+        endTick = clientTicks + payload.remainingTicks();
+        extractionPoints = List.copyOf(payload.extractionPoints());
+        channelTotal = payload.channelTotal();
+        channelStartTick = clientTicks - payload.channelTicks();
+    }
+
+    private static void reset() {
+        runId = 0;
+        endTick = 0;
+        extractionPoints = List.of();
+        channelTotal = 0;
+    }
+
+    public static boolean isActive() {
+        return runId != 0;
+    }
+
+    public static int remainingTicks() {
+        return (int) Math.max(0L, endTick - clientTicks);
+    }
+
+    public static List<BlockPos> extractionPoints() {
+        return extractionPoints;
+    }
+
+    /** Extraction channel progress 0..1, or -1 when not channeling. */
+    public static float channelProgress(float partialTick) {
+        if (channelTotal <= 0) {
+            return -1.0F;
+        }
+        float elapsed = clientTicks - channelStartTick + partialTick;
+        return Math.min(1.0F, Math.max(0.0F, elapsed / channelTotal));
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Post event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level != null && !minecraft.isPaused()) {
+            clientTicks++;
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        reset();
+    }
+}

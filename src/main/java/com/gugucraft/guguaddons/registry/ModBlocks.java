@@ -22,6 +22,11 @@ import com.gugucraft.guguaddons.block.custom.QuestInterfaceBlock;
 public class ModBlocks {
         public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(GuGuAddons.MODID);
 
+        public static final DeferredBlock<Block> EXPEDITION_GATE = BLOCKS.register("expedition_gate",
+                        () -> new com.gugucraft.guguaddons.block.custom.ExpeditionGateBlock(BlockBehaviour.Properties
+                                        .of().strength(5.0F, 1200.0F).requiresCorrectToolForDrops()
+                                        .sound(SoundType.DEEPSLATE_BRICKS).lightLevel(state -> 7)));
+
         public static final DeferredBlock<Block> QUEST_INTERFACE_BLOCK = BLOCKS.register("quest_interface",
                         () -> new QuestInterfaceBlock(BlockBehaviour.Properties.of().strength(3.0F)
                                         .sound(SoundType.METAL).noOcclusion()));

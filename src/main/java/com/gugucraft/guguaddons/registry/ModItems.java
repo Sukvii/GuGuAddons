@@ -39,6 +39,9 @@ public class ModItems {
         public static final DeferredItem<Item> MECHANICAL_SHRIEKER = ITEMS.register("mechanical_shrieker",
                         () -> new BlockItem(ModBlocks.MECHANICAL_SHRIEKER.get(), new Item.Properties()));
 
+        public static final DeferredItem<Item> EXPEDITION_GATE = ITEMS.register("expedition_gate",
+                        () -> new BlockItem(ModBlocks.EXPEDITION_GATE.get(), new Item.Properties()));
+
         public static final DeferredItem<Item> TAB_ICON = ITEMS.register("tab_icon",
                         () -> new Item(new Item.Properties()));
 

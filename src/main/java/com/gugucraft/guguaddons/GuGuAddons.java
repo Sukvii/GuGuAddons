@@ -16,6 +16,11 @@ import com.gugucraft.guguaddons.registry.ModCreativeModeTabs;
 import com.gugucraft.guguaddons.registry.ModItems;
 import com.gugucraft.guguaddons.registry.ModParticleTypes;
 import com.gugucraft.guguaddons.registry.ModGameEvents;
+import com.gugucraft.guguaddons.registry.ModAttachments;
+import com.gugucraft.guguaddons.registry.ModDataComponents;
+import com.gugucraft.guguaddons.registry.ModLootModifiers;
+import com.gugucraft.guguaddons.registry.ModStats;
+import com.gugucraft.guguaddons.dungeon.net.DungeonNetwork;
 import com.gugucraft.guguaddons.compat.ftbchunks.ChunkClaimEconomyHandler;
 import com.gugucraft.guguaddons.compat.ftbchunks.ChunkClaimEconomyNetwork;
 import com.gugucraft.guguaddons.config.Config;
@@ -46,6 +51,10 @@ public class GuGuAddons {
         ModBlockEntities.register(modEventBus);
         ModParticleTypes.register(modEventBus);
         ModGameEvents.register(modEventBus);
+        ModDataComponents.register(modEventBus);
+        ModAttachments.register(modEventBus);
+        ModStats.register(modEventBus);
+        ModLootModifiers.register(modEventBus);
         com.gugucraft.guguaddons.registry.ModRecipes.register(modEventBus);
         modEventBus.addListener(ModCapabilities::registerCapabilities);
 
@@ -54,11 +63,13 @@ public class GuGuAddons {
         modEventBus.addListener(ConfigSyncNetwork::onConfigReloading);
         modEventBus.addListener(ChunkClaimEconomyNetwork::registerPayloads);
         modEventBus.addListener(StockUiNetwork::registerPayloads);
+        modEventBus.addListener(DungeonNetwork::registerPayloads);
         modContainer.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
+            ModStats.init();
             ChunkClaimEconomyHandler.init();
             if (ModList.get().isLoaded("deeperdarker")) {
                 var portal = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("deeperdarker", "otherside_portal"));

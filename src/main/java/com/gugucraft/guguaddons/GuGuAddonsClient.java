@@ -66,6 +66,7 @@ public class GuGuAddonsClient {
                 modEventBus.addListener(GuGuAddonsClient::registerRenderers);
                 modEventBus.addListener(GuGuAddonsClient::registerClientExtensions);
                 modEventBus.addListener(GuGuAddonsClient::registerParticleProviders);
+                modEventBus.addListener(com.gugucraft.guguaddons.client.dungeon.DungeonHud::onRegisterGuiLayers);
 
                 // Allows NeoForge to create a config screen for this mod's configs.
                 // The config screen is accessed by going to the Mods screen > clicking on your

@@ -27,7 +27,9 @@
     "create.SpoutBlockEntityMixin",
     "lychee.EntityTickingRecipeTypeMixin",
     "lychee.LycheeRecipeTypeMixin",
-    "lychee.ShapedCraftingRecipeMixin"
+    "lychee.ShapedCraftingRecipeMixin",
+    "DelegateBorderChangeListenerAccessor",
+    "WorldBorderAccessor"
   ],
   "client": [
     "arsnouveau.ScryEventsMixin",
