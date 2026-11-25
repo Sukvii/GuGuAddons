@@ -62,7 +62,7 @@ public final class DungeonBoarding {
     public static void request(ServerPlayer player, BlockPos entrance, int tier) {
         Optional<Component> problem = DungeonManager.entryProblem(player);
         if (problem.isPresent()) {
-            player.displayClientMessage(problem.get().copy().withStyle(ChatFormatting.RED), true);
+            player.sendSystemMessage(problem.get().copy().withStyle(ChatFormatting.RED));
             return;
         }
         UUID teamId = teamIdOf(player);

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#guguaddons:expedition_backpacks",
+    {
+      "id": "#tconstruct:modifiable",
+      "required": false
+    }
+  ]
+}

@@ -224,5 +224,13 @@
   "stat.guguaddons.expedition_timeouts": "Expeditions Timed Out",
   "death.attack.guguaddons.expedition_timeout": "%1$s failed to extract in time",
   "death.attack.guguaddons.expedition_timeout.player": "%1$s failed to extract in time",
-  "biome.guguaddons.expedition": "Abandoned Branch"
+  "biome.guguaddons.expedition": "Abandoned Branch",
+  "message.guguaddons.expedition.entry.forbidden_items": "These can't come along on an expedition: %s",
+  "message.guguaddons.expedition.entry.too_many_backpacks": "Only one backpack per person (and no backpacks inside backpacks).",
+  "message.guguaddons.expedition.entry.forbidden_upgrades": "Your backpack has upgrades that aren't allowed on an expedition: %s",
+  "message.guguaddons.expedition.entry.separator": ", ",
+  "message.guguaddons.expedition.entry.and_more": " and %s more",
+  "message.guguaddons.expedition.rule.break": "Only expedition ores can be mined here, with a Tinkers' tool.",
+  "message.guguaddons.expedition.rule.place": "Only light sources can be placed here.",
+  "message.guguaddons.expedition.rule.item": "This item can't be used on an expedition."
 }

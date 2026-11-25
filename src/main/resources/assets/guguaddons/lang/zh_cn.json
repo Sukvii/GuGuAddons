@@ -224,5 +224,13 @@
   "stat.guguaddons.expedition_timeouts": "副本超时次数",
   "death.attack.guguaddons.expedition_timeout": "%1$s 没能在时限内撤离",
   "death.attack.guguaddons.expedition_timeout.player": "%1$s 没能在时限内撤离",
-  "biome.guguaddons.expedition": "失联分部"
+  "biome.guguaddons.expedition": "失联分部",
+  "message.guguaddons.expedition.entry.forbidden_items": "以下物品不能带入副本：%s",
+  "message.guguaddons.expedition.entry.too_many_backpacks": "每人最多只能带一个背包（背包里也不能再放背包）。",
+  "message.guguaddons.expedition.entry.forbidden_upgrades": "背包里装有不能带入副本的升级：%s",
+  "message.guguaddons.expedition.entry.separator": "、",
+  "message.guguaddons.expedition.entry.and_more": " 等 %s 件",
+  "message.guguaddons.expedition.rule.break": "这里只能挖副本矿石，而且要用匠魂工具。",
+  "message.guguaddons.expedition.rule.place": "这里只能放照明方块。",
+  "message.guguaddons.expedition.rule.item": "这件物品不能在副本里使用。"
 }

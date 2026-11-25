@@ -29,7 +29,9 @@
     "lychee.LycheeRecipeTypeMixin",
     "lychee.ShapedCraftingRecipeMixin",
     "DelegateBorderChangeListenerAccessor",
-    "WorldBorderAccessor"
+    "WorldBorderAccessor",
+    "dungeon.RecipeManagerMixin",
+    "ftbquests.ItemTaskMixin"
   ],
   "client": [
     "arsnouveau.ScryEventsMixin",

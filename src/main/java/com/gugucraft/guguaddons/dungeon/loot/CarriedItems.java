@@ -23,7 +23,7 @@ public final class CarriedItems {
     /** Containers nested deeper than this are not inspected. */
     private static final int MAX_DEPTH = 3;
     /** Same instance as Curios' {@code CuriosCapability.ITEM_HANDLER}; capabilities are interned by name. */
-    private static final EntityCapability<IItemHandler, Void> CURIOS_ITEM_HANDLER = EntityCapability.createVoid(
+    public static final EntityCapability<IItemHandler, Void> CURIOS_ITEM_HANDLER = EntityCapability.createVoid(
             ResourceLocation.fromNamespaceAndPath("curios", "item_handler"), IItemHandler.class);
 
     public enum Action {

@@ -1,0 +1,41 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:totem_of_undying",
+    "minecraft:shield",
+    "minecraft:elytra",
+    {
+      "id": "create:potato_cannon",
+      "required": false
+    },
+    {
+      "id": "deeperdarker:sonorous_staff",
+      "required": false
+    },
+    {
+      "id": "ars_nouveau:novice_spell_book",
+      "required": false
+    },
+    {
+      "id": "ars_nouveau:apprentice_spell_book",
+      "required": false
+    },
+    {
+      "id": "ars_nouveau:archmage_spell_book",
+      "required": false
+    },
+    {
+      "id": "ars_nouveau:creative_spell_book",
+      "required": false
+    },
+    {
+      "id": "create_jetpack:jetpack",
+      "required": false
+    },
+    {
+      "id": "create_jetpack:netherite_jetpack",
+      "required": false
+    },
+    "#guguaddons:expedition_backpack_banned_upgrades"
+  ]
+}
