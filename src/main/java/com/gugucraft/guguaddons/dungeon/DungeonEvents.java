@@ -80,8 +80,12 @@ public final class DungeonEvents {
     }
 
     @SubscribeEvent
+    public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
+        DungeonBoarding.clear(event.getServer());
+    }
+
+    @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
-        DungeonBoarding.clear();
         DungeonExtraction.clear();
         DungeonMobs.clear();
         ActiveLayouts.clear();

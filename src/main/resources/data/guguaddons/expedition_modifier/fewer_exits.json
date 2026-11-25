@@ -1,0 +1,12 @@
+{
+  "cost": -2,
+  "changes": [
+    {
+      "key": "extraction_points",
+      "op": "add",
+      "value": -1,
+      "min": 1
+    }
+  ],
+  "min_tier": 1
+}

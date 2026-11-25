@@ -1,0 +1,12 @@
+{
+  "cost": -2,
+  "changes": [
+    {
+      "key": "duration_seconds",
+      "op": "add",
+      "value": -300,
+      "min": 300
+    }
+  ],
+  "min_tier": 1
+}

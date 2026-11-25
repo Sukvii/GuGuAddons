@@ -1,0 +1,11 @@
+{
+  "cost": -1,
+  "changes": [
+    {
+      "key": "paid_extraction_price",
+      "op": "multiply",
+      "value": 2.0
+    }
+  ],
+  "min_tier": 1
+}

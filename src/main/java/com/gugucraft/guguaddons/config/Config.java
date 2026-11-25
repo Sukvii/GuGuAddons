@@ -33,6 +33,7 @@ public class Config {
         public static final ModConfigSpec.IntValue DUNGEON_BOARDING_COUNTDOWN_SECONDS;
         public static final ModConfigSpec.DoubleValue DUNGEON_BOARDING_RADIUS;
         public static final ModConfigSpec.BooleanValue DUNGEON_WIPE_ON_STARTUP;
+        public static final ModConfigSpec.BooleanValue DUNGEON_PERMIT_REQUIRED;
         public static final ModConfigSpec.BooleanValue DUNGEON_KEEP_EXPERIENCE_ON_DEATH;
 
         static {
@@ -69,6 +70,10 @@ public class Config {
                 DUNGEON_BOARDING_RADIUS = BUILDER
                                 .comment("Team members within this distance (blocks) of the entrance join the run.")
                                 .defineInRange("boardingRadius", 6.0D, 1.0D, 32.0D);
+
+                DUNGEON_PERMIT_REQUIRED = BUILDER
+                                .comment("Whether the expedition gate needs an entry permit. When false, using it empty-handed starts a tier 1 run.")
+                                .define("permitRequired", true);
 
                 DUNGEON_WIPE_ON_STARTUP = BUILDER
                                 .comment("Delete the dungeon dimension's chunks on server start. Open runs are settled as successful extractions at start anyway.")
@@ -139,6 +144,10 @@ public class Config {
 
         public static double getDungeonBoardingRadius() {
                 return DUNGEON_BOARDING_RADIUS.get();
+        }
+
+        public static boolean isDungeonPermitRequired() {
+                return DUNGEON_PERMIT_REQUIRED.get();
         }
 
         public static boolean isDungeonWipeOnStartup() {

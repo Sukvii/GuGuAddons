@@ -12,6 +12,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 
 import com.gugucraft.guguaddons.config.Config;
+import com.gugucraft.guguaddons.item.ExpeditionPermitItem;
 
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
 import dev.ftb.mods.ftbteams.api.Team;
@@ -19,6 +20,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -39,17 +43,26 @@ public final class DungeonBoarding {
         private final ResourceKey<Level> dimension;
         private final BlockPos entrance;
         private final int tier;
+        /** The permit taken from the initiator; given back if no run starts. Empty when free entry is on. */
+        private final ItemStack permit;
+        private final boolean taken;
         private int ticksLeft;
 
         private Boarding(UUID key, @Nullable UUID teamId, UUID initiator, ResourceKey<Level> dimension,
-                BlockPos entrance, int tier, int ticksLeft) {
+                BlockPos entrance, int tier, ItemStack permit, boolean taken, int ticksLeft) {
             this.key = key;
             this.teamId = teamId;
             this.initiator = initiator;
             this.dimension = dimension;
             this.entrance = entrance;
             this.tier = tier;
+            this.permit = permit;
+            this.taken = taken;
             this.ticksLeft = ticksLeft;
+        }
+
+        private List<ResourceLocation> modifiers() {
+            return permit.isEmpty() ? List.of() : ExpeditionPermitItem.modifiers(permit);
         }
     }
 
@@ -58,19 +71,18 @@ public final class DungeonBoarding {
     private DungeonBoarding() {
     }
 
-    /** A player used the entrance. Starts (or, for the initiator, cancels) the team's countdown. */
-    public static void request(ServerPlayer player, BlockPos entrance, int tier) {
-        Optional<Component> problem = DungeonManager.entryProblem(player);
-        if (problem.isPresent()) {
-            player.sendSystemMessage(problem.get().copy().withStyle(ChatFormatting.RED));
-            return;
-        }
+    /**
+     * A player used the entrance, holding {@code held} (a permit, or anything else). Starts the team's countdown
+     * (taking one permit), joins it, or cancels it for the initiator.
+     */
+    public static void request(ServerPlayer player, BlockPos entrance, ItemStack held) {
         UUID teamId = teamIdOf(player);
         UUID key = teamId != null ? teamId : player.getUUID();
         Boarding existing = BOARDINGS.get(key);
         if (existing != null) {
             if (existing.initiator.equals(player.getUUID())) {
                 BOARDINGS.remove(key);
+                refund(player.server, existing);
                 for (ServerPlayer member : nearbyMembers(player.server, existing)) {
                     member.displayClientMessage(Component.translatable("message.guguaddons.expedition.boarding.cancelled")
                             .withStyle(ChatFormatting.YELLOW), true);
@@ -81,9 +93,30 @@ public final class DungeonBoarding {
             }
             return;
         }
+        Optional<Component> problem = DungeonManager.entryProblem(player);
+        if (problem.isPresent()) {
+            player.sendSystemMessage(problem.get().copy().withStyle(ChatFormatting.RED));
+            return;
+        }
+        int tier;
+        ItemStack permit;
+        if (held.getItem() instanceof ExpeditionPermitItem permitItem) {
+            tier = permitItem.tier();
+            permit = held.copyWithCount(1);
+            if (!player.hasInfiniteMaterials()) {
+                held.shrink(1);
+            }
+        } else if (!Config.isDungeonPermitRequired()) {
+            tier = 1;
+            permit = ItemStack.EMPTY;
+        } else {
+            player.displayClientMessage(Component.translatable("message.guguaddons.expedition.boarding.need_permit")
+                    .withStyle(ChatFormatting.YELLOW), true);
+            return;
+        }
         int countdown = Config.getDungeonBoardingCountdownTicks();
         Boarding boarding = new Boarding(key, teamId, player.getUUID(), player.level().dimension(),
-                entrance.immutable(), tier, countdown);
+                entrance.immutable(), tier, permit, !permit.isEmpty() && !player.hasInfiniteMaterials(), countdown);
         if (countdown <= 0) {
             finish(player.server, boarding);
             return;
@@ -114,8 +147,28 @@ public final class DungeonBoarding {
         }
     }
 
-    public static void clear() {
+    public static void clear(MinecraftServer server) {
+        for (Boarding boarding : BOARDINGS.values()) {
+            refund(server, boarding);
+        }
         BOARDINGS.clear();
+    }
+
+    /** Gives the permit back to the initiator (or drops it at the entrance if they left). */
+    private static void refund(MinecraftServer server, Boarding boarding) {
+        if (boarding.permit.isEmpty() || !boarding.taken) {
+            return;
+        }
+        ServerPlayer initiator = server.getPlayerList().getPlayer(boarding.initiator);
+        if (initiator != null) {
+            initiator.getInventory().placeItemBackInInventory(boarding.permit.copy());
+            return;
+        }
+        ServerLevel level = server.getLevel(boarding.dimension);
+        if (level != null) {
+            net.minecraft.world.Containers.dropItemStack(level, boarding.entrance.getX() + 0.5D,
+                    boarding.entrance.getY() + 1.0D, boarding.entrance.getZ() + 0.5D, boarding.permit.copy());
+        }
     }
 
     private static void announce(MinecraftServer server, Boarding boarding) {
@@ -143,9 +196,12 @@ public final class DungeonBoarding {
                 initiator.displayClientMessage(Component.translatable("message.guguaddons.expedition.boarding.nobody")
                         .withStyle(ChatFormatting.RED), true);
             }
+            refund(server, boarding);
             return;
         }
-        DungeonManager.startRun(server, boarding.teamId, roster, boarding.tier);
+        if (DungeonManager.startRun(server, boarding.teamId, roster, boarding.tier, boarding.modifiers()) == null) {
+            refund(server, boarding);
+        }
     }
 
     /** Online team members (or the initiator alone) in range of the entrance. */

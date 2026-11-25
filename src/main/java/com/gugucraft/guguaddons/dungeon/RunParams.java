@@ -52,6 +52,7 @@ public final class RunParams {
     public static final String TINKERS_TIER_MAX = "tinkers_tier_max";
     public static final String BOSS_HEALTH = "boss_health";
     public static final String BOSS_DAMAGE = "boss_damage";
+    public static final String PERMIT_CAPACITY = "permit_capacity";
 
     public static final String[] RINGS = { "inner", "middle", "outer" };
     public static final String[] CONTAINER_KINDS = { "supply", "armory", "valuables", "safe" };
@@ -95,6 +96,7 @@ public final class RunParams {
         DEFAULTS.put(TINKERS_TIER_MAX, 2.0D);
         DEFAULTS.put(BOSS_HEALTH, 8.0D);
         DEFAULTS.put(BOSS_DAMAGE, 1.5D);
+        DEFAULTS.put(PERMIT_CAPACITY, 2.0D);
     }
 
     private int tier;
@@ -133,6 +135,13 @@ public final class RunParams {
 
     public int getInt(String key) {
         return Mth.floor(get(key) + 1.0E-6D);
+    }
+
+    /** Every known key: defaults plus whatever the tier data defines. */
+    public java.util.Set<String> keys() {
+        java.util.Set<String> keys = new java.util.HashSet<>(DEFAULTS.keySet());
+        keys.addAll(values.keySet());
+        return keys;
     }
 
     public void set(String key, double value) {

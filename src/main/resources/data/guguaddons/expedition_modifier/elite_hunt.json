@@ -1,0 +1,14 @@
+{
+  "cost": 2,
+  "changes": [
+    {
+      "key": "elite_chance",
+      "op": "multiply",
+      "value": 2.5,
+      "max": 0.5
+    }
+  ],
+  "min_tier": 1,
+  "material": "minecraft:echo_shard",
+  "count": 1
+}

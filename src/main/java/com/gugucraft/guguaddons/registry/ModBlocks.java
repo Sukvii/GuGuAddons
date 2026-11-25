@@ -69,6 +69,10 @@ public class ModBlocks {
                                         BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()
                                                         .sound(SoundType.DEEPSLATE_BRICKS).lightLevel(state -> 5)));
 
+        public static final DeferredBlock<Block> PERMIT_WORKBENCH = BLOCKS.register("permit_workbench",
+                        () -> new com.gugucraft.guguaddons.block.custom.expedition.PermitWorkbenchBlock(
+                                        BlockBehaviour.Properties.of().strength(2.5F).sound(SoundType.WOOD)));
+
         public static final DeferredBlock<Block> QUEST_INTERFACE_BLOCK = BLOCKS.register("quest_interface",
                         () -> new QuestInterfaceBlock(BlockBehaviour.Properties.of().strength(3.0F)
                                         .sound(SoundType.METAL).noOcclusion()));

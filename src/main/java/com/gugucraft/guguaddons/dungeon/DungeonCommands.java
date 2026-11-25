@@ -55,7 +55,7 @@ public final class DungeonCommands {
             ctx.getSource().sendFailure(problem.get());
             return 0;
         }
-        DungeonRun run = DungeonManager.startRun(player.server, null, List.of(player), tier);
+        DungeonRun run = DungeonManager.startRun(player.server, null, List.of(player), tier, List.of());
         return run == null ? 0 : 1;
     }
 

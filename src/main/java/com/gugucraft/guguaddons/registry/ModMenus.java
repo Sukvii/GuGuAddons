@@ -17,6 +17,9 @@ public final class ModMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<ExpeditionCrateMenu>> EXPEDITION_CRATE = MENUS
             .register("expedition_crate", () -> IMenuTypeExtension.create(ExpeditionCrateMenu::new));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<com.gugucraft.guguaddons.menu.PermitWorkbenchMenu>> PERMIT_WORKBENCH = MENUS
+            .register("permit_workbench", () -> IMenuTypeExtension.create(com.gugucraft.guguaddons.menu.PermitWorkbenchMenu::new));
+
     private ModMenus() {
     }
 

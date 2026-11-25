@@ -1,0 +1,7 @@
+{
+    "variants": {
+        "": {
+            "model": "guguaddons:block/permit_workbench"
+        }
+    }
+}

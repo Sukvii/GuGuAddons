@@ -49,6 +49,7 @@
     "containers.outer.supply": 20,
     "containers.outer.armory": 30,
     "containers.outer.valuables": 25,
-    "containers.outer.safe": 25
+    "containers.outer.safe": 25,
+    "permit_capacity": 4
   }
 }

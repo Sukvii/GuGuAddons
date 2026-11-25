@@ -1,0 +1,11 @@
+{
+  "cost": -1,
+  "changes": [
+    {
+      "key": "reveal_time",
+      "op": "multiply",
+      "value": 1.5
+    }
+  ],
+  "min_tier": 1
+}

@@ -72,6 +72,15 @@ public class ModItems {
         public static final DeferredItem<Item> EXPEDITION_BOSS_ALTAR = ITEMS.register("expedition_boss_altar",
                         () -> new BlockItem(ModBlocks.EXPEDITION_BOSS_ALTAR.get(), new Item.Properties()));
 
+        public static final DeferredItem<Item> PERMIT_WORKBENCH = ITEMS.register("permit_workbench",
+                        () -> new BlockItem(ModBlocks.PERMIT_WORKBENCH.get(), new Item.Properties()));
+        public static final DeferredItem<Item> EXPEDITION_PERMIT_1 = ITEMS.register("expedition_permit_1",
+                        () -> new com.gugucraft.guguaddons.item.ExpeditionPermitItem(1, new Item.Properties().stacksTo(16)));
+        public static final DeferredItem<Item> EXPEDITION_PERMIT_2 = ITEMS.register("expedition_permit_2",
+                        () -> new com.gugucraft.guguaddons.item.ExpeditionPermitItem(2, new Item.Properties().stacksTo(16)));
+        public static final DeferredItem<Item> EXPEDITION_PERMIT_3 = ITEMS.register("expedition_permit_3",
+                        () -> new com.gugucraft.guguaddons.item.ExpeditionPermitItem(3, new Item.Properties().stacksTo(16)));
+
         public static final DeferredItem<Item> TAB_ICON = ITEMS.register("tab_icon",
                         () -> new Item(new Item.Properties()));
 

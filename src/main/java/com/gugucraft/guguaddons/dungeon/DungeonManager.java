@@ -85,7 +85,7 @@ public final class DungeonManager {
      */
     @Nullable
     public static DungeonRun startRun(MinecraftServer server, @Nullable UUID teamId, List<ServerPlayer> roster,
-            int tier) {
+            int tier, List<net.minecraft.resources.ResourceLocation> modifiers) {
         if (roster.isEmpty()) {
             return null;
         }
@@ -103,6 +103,7 @@ public final class DungeonManager {
         }
         int runId = data.allocateRunId();
         RunParams params = RunParams.forTier(tier);
+        com.gugucraft.guguaddons.dungeon.permit.ExpeditionModifiers.apply(params, modifiers);
         BlockPos origin = DungeonDimension.slotOrigin(slot);
 
         RunLayout layout;

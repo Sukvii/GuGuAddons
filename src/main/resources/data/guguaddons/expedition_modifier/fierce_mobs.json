@@ -1,0 +1,11 @@
+{
+  "cost": -1,
+  "changes": [
+    {
+      "key": "mob_damage",
+      "op": "multiply",
+      "value": 1.3
+    }
+  ],
+  "min_tier": 1
+}

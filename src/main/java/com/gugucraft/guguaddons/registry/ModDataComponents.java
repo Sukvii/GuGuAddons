@@ -23,6 +23,13 @@ public final class ModDataComponents {
                     .persistent(ExtraCodecs.POSITIVE_INT)
                     .networkSynchronized(ByteBufCodecs.VAR_INT));
 
+    /** Modifiers applied to an expedition permit, in order. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<java.util.List<net.minecraft.resources.ResourceLocation>>> PERMIT_MODIFIERS = DATA_COMPONENTS
+            .registerComponentType("permit_modifiers", builder -> builder
+                    .persistent(net.minecraft.resources.ResourceLocation.CODEC.listOf())
+                    .networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC
+                            .apply(ByteBufCodecs.list())));
+
     private ModDataComponents() {
     }
 

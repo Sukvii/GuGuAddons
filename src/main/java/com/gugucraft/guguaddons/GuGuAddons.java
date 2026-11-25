@@ -68,6 +68,7 @@ public class GuGuAddons {
         modEventBus.addListener(ChunkClaimEconomyNetwork::registerPayloads);
         modEventBus.addListener(StockUiNetwork::registerPayloads);
         modEventBus.addListener(DungeonNetwork::registerPayloads);
+        modEventBus.addListener(com.gugucraft.guguaddons.dungeon.permit.PermitNetwork::registerPayloads);
         modContainer.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
     }
 

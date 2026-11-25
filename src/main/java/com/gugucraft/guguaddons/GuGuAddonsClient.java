@@ -150,6 +150,8 @@ public class GuGuAddonsClient {
         static void registerMenuScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
                 event.register(com.gugucraft.guguaddons.registry.ModMenus.EXPEDITION_CRATE.get(),
                                 com.gugucraft.guguaddons.client.screen.ExpeditionCrateScreen::new);
+                event.register(com.gugucraft.guguaddons.registry.ModMenus.PERMIT_WORKBENCH.get(),
+                                com.gugucraft.guguaddons.client.screen.PermitWorkbenchScreen::new);
         }
 
         public static void registerRenderers(

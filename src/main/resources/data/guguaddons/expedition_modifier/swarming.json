@@ -1,0 +1,16 @@
+{
+  "cost": -1,
+  "changes": [
+    {
+      "key": "roaming_per_minute",
+      "op": "multiply",
+      "value": 2.0
+    },
+    {
+      "key": "roaming_max",
+      "op": "add",
+      "value": 4
+    }
+  ],
+  "min_tier": 1
+}
