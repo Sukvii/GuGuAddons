@@ -42,6 +42,25 @@ public class ModItems {
         public static final DeferredItem<Item> EXPEDITION_GATE = ITEMS.register("expedition_gate",
                         () -> new BlockItem(ModBlocks.EXPEDITION_GATE.get(), new Item.Properties()));
 
+        public static final DeferredItem<Item> MARKER_CONTAINER = ITEMS.register("marker_container",
+                        () -> new BlockItem(ModBlocks.MARKER_CONTAINER.get(), new Item.Properties()));
+        public static final DeferredItem<Item> MARKER_ORE = ITEMS.register("marker_ore",
+                        () -> new BlockItem(ModBlocks.MARKER_ORE.get(), new Item.Properties()));
+        public static final DeferredItem<Item> MARKER_EXTRACTION = ITEMS.register("marker_extraction",
+                        () -> new BlockItem(ModBlocks.MARKER_EXTRACTION.get(), new Item.Properties()));
+        public static final DeferredItem<Item> MARKER_VAULT = ITEMS.register("marker_vault",
+                        () -> new BlockItem(ModBlocks.MARKER_VAULT.get(), new Item.Properties()));
+        public static final DeferredItem<Item> MARKER_SPAWNER = ITEMS.register("marker_spawner",
+                        () -> new BlockItem(ModBlocks.MARKER_SPAWNER.get(), new Item.Properties()));
+        public static final DeferredItem<Item> MARKER_BOSS = ITEMS.register("marker_boss",
+                        () -> new BlockItem(ModBlocks.MARKER_BOSS.get(), new Item.Properties()));
+        public static final DeferredItem<Item> EXTRACTION_POINT = ITEMS.register("extraction_point",
+                        () -> new BlockItem(ModBlocks.EXTRACTION_POINT.get(), new Item.Properties()));
+        public static final DeferredItem<Item> EXTRACTION_SWITCH = ITEMS.register("extraction_switch",
+                        () -> new BlockItem(ModBlocks.EXTRACTION_SWITCH.get(), new Item.Properties()));
+        public static final DeferredItem<Item> PAID_EXTRACTION_TERMINAL = ITEMS.register("paid_extraction_terminal",
+                        () -> new BlockItem(ModBlocks.PAID_EXTRACTION_TERMINAL.get(), new Item.Properties()));
+
         public static final DeferredItem<Item> TAB_ICON = ITEMS.register("tab_icon",
                         () -> new Item(new Item.Properties()));
 

@@ -1,23 +1,104 @@
 package com.gugucraft.guguaddons.dungeon;
 
+import java.util.Locale;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 
 /**
- * An extraction point of a run. {@code pos} is the block the player stands on top of (the pad centre).
- * Conditional points (keys, switches, time windows) come with the full map generation.
+ * An extraction point of a run (D7). {@code pos} is the extraction block the player stands on.
+ *
+ * <ul>
+ * <li>{@link Condition#NONE}: always open.</li>
+ * <li>{@link Condition#SWITCH}: opens once an extraction switch in the same room is pulled.</li>
+ * <li>{@link Condition#KEYCARD}: opens once someone uses the extraction keycard on it.</li>
+ * <li>{@link Condition#TIMED}: open in a recurring window ({@code timed_open_seconds} out of every
+ * {@code timed_cycle_seconds}, shifted by {@code timedOffset}).</li>
+ * </ul>
  */
-public record ExtractionPoint(BlockPos pos) {
+public final class ExtractionPoint {
+    public enum Condition {
+        NONE,
+        SWITCH,
+        KEYCARD,
+        TIMED;
+
+        public static Condition parse(String name) {
+            try {
+                return valueOf(name.toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                return NONE;
+            }
+        }
+    }
+
+    private final BlockPos pos;
+    private final Condition condition;
+    private final int timedOffset;
+    private boolean unlocked;
+
+    public ExtractionPoint(BlockPos pos, Condition condition, int timedOffset) {
+        this.pos = pos.immutable();
+        this.condition = condition;
+        this.timedOffset = timedOffset;
+    }
+
+    public BlockPos pos() {
+        return pos;
+    }
+
+    public Condition condition() {
+        return condition;
+    }
+
+    public boolean unlocked() {
+        return unlocked;
+    }
+
+    void unlock() {
+        unlocked = true;
+    }
+
+    /** Whether the point accepts extraction at the given run time (ticks since start). */
+    public boolean isOpen(long runTicks, RunParams params) {
+        return switch (condition) {
+            case NONE -> true;
+            case SWITCH, KEYCARD -> unlocked;
+            case TIMED -> {
+                long cycle = Math.max(20L, (long) (params.get(RunParams.TIMED_CYCLE_SECONDS) * 20.0D));
+                long open = Math.max(20L, (long) (params.get(RunParams.TIMED_OPEN_SECONDS) * 20.0D));
+                long phase = Math.floorMod(runTicks + timedOffset, cycle);
+                yield phase >= cycle - open;
+            }
+        };
+    }
+
+    /** Ticks until a timed point opens (0 if open or not timed). */
+    public int ticksUntilOpen(long runTicks, RunParams params) {
+        if (condition != Condition.TIMED || isOpen(runTicks, params)) {
+            return 0;
+        }
+        long cycle = Math.max(20L, (long) (params.get(RunParams.TIMED_CYCLE_SECONDS) * 20.0D));
+        long open = Math.max(20L, (long) (params.get(RunParams.TIMED_OPEN_SECONDS) * 20.0D));
+        long phase = Math.floorMod(runTicks + timedOffset, cycle);
+        return (int) (cycle - open - phase);
+    }
 
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         tag.put("Pos", NbtUtils.writeBlockPos(pos));
+        tag.putString("Condition", condition.name());
+        tag.putInt("TimedOffset", timedOffset);
+        tag.putBoolean("Unlocked", unlocked);
         return tag;
     }
 
     public static ExtractionPoint load(CompoundTag tag) {
-        return new ExtractionPoint(NbtUtils.readBlockPos(tag, "Pos").orElse(BlockPos.ZERO));
+        ExtractionPoint point = new ExtractionPoint(NbtUtils.readBlockPos(tag, "Pos").orElse(BlockPos.ZERO),
+                Condition.parse(tag.getString("Condition")), tag.getInt("TimedOffset"));
+        point.unlocked = tag.getBoolean("Unlocked");
+        return point;
     }
 
     /** True if a player at the given position stands on this point. */

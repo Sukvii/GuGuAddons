@@ -1,0 +1,42 @@
+{
+    "variants": {
+        "facing=north,powered=false": {
+            "model": "minecraft:block/lever",
+            "x": 90
+        },
+        "facing=north,powered=true": {
+            "model": "minecraft:block/lever_on",
+            "x": 90
+        },
+        "facing=east,powered=false": {
+            "model": "minecraft:block/lever",
+            "x": 90,
+            "y": 90
+        },
+        "facing=east,powered=true": {
+            "model": "minecraft:block/lever_on",
+            "x": 90,
+            "y": 90
+        },
+        "facing=south,powered=false": {
+            "model": "minecraft:block/lever",
+            "x": 90,
+            "y": 180
+        },
+        "facing=south,powered=true": {
+            "model": "minecraft:block/lever_on",
+            "x": 90,
+            "y": 180
+        },
+        "facing=west,powered=false": {
+            "model": "minecraft:block/lever",
+            "x": 90,
+            "y": 270
+        },
+        "facing=west,powered=true": {
+            "model": "minecraft:block/lever_on",
+            "x": 90,
+            "y": 270
+        }
+    }
+}

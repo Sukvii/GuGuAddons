@@ -7,7 +7,6 @@ import com.gugucraft.guguaddons.client.dungeon.DungeonClientState;
 import com.gugucraft.guguaddons.dungeon.DungeonRun;
 import com.gugucraft.guguaddons.dungeon.ExtractionPoint;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -36,9 +35,11 @@ public final class DungeonNetwork {
     }
 
     public static void sendState(ServerPlayer player, DungeonRun run, long now) {
-        List<BlockPos> points = new ArrayList<>();
+        List<DungeonStateS2CPayload.Point> points = new ArrayList<>();
+        long runTicks = now - run.startTick();
         for (ExtractionPoint point : run.extractionPoints()) {
-            points.add(point.pos());
+            points.add(new DungeonStateS2CPayload.Point(point.pos(), point.condition().ordinal(),
+                    point.isOpen(runTicks, run.params()), point.ticksUntilOpen(runTicks, run.params())));
         }
         int channel = run.channelTicksOf(player.getUUID());
         PacketDistributor.sendToPlayer(player, new DungeonStateS2CPayload(run.id(), run.remainingTicks(now), points,

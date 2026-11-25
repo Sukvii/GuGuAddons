@@ -9,7 +9,6 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -31,9 +30,6 @@ public class Config {
         public static final ModConfigSpec.IntValue FTB_CHUNKS_CLAIM_CONFIRM_TIMEOUT_TICKS;
         public static final ModConfigSpec.BooleanValue STOCK_ENABLED;
 
-        public static final ModConfigSpec.ConfigValue<List<? extends Integer>> DUNGEON_RUN_DURATION_SECONDS;
-        public static final ModConfigSpec.IntValue DUNGEON_EXTRACTION_CHANNEL_SECONDS;
-        public static final ModConfigSpec.DoubleValue DUNGEON_EXTRACTION_RADIUS;
         public static final ModConfigSpec.IntValue DUNGEON_BOARDING_COUNTDOWN_SECONDS;
         public static final ModConfigSpec.DoubleValue DUNGEON_BOARDING_RADIUS;
         public static final ModConfigSpec.BooleanValue DUNGEON_WIPE_ON_STARTUP;
@@ -64,20 +60,7 @@ public class Config {
                                 .comment("Whether the stock market system is enabled. Disabled by default and synced from the server to clients.")
                                 .define("stockEnabled", DEFAULT_STOCK_ENABLED);
 
-                BUILDER.comment("Extraction dungeon.").push("expedition");
-
-                DUNGEON_RUN_DURATION_SECONDS = BUILDER
-                                .comment("Run time limit in seconds, one entry per voucher tier (tier 1 first). Tiers past the end use the last entry.")
-                                .defineList("runDurationSeconds", List.of(1200, 1200, 1200), () -> 1200,
-                                                value -> value instanceof Integer seconds && seconds > 0);
-
-                DUNGEON_EXTRACTION_CHANNEL_SECONDS = BUILDER
-                                .comment("Seconds a player must stay on an extraction point to extract.")
-                                .defineInRange("extractionChannelSeconds", 10, 1, 600);
-
-                DUNGEON_EXTRACTION_RADIUS = BUILDER
-                                .comment("Horizontal radius (blocks) of an extraction point.")
-                                .defineInRange("extractionRadius", 2.5D, 0.5D, 16.0D);
+                BUILDER.comment("Extraction dungeon. Run numbers live in data/<ns>/expedition_tier/*.json.").push("expedition");
 
                 DUNGEON_BOARDING_COUNTDOWN_SECONDS = BUILDER
                                 .comment("Countdown after using the dungeon entrance. Team members near the entrance when it ends enter together.")
@@ -148,23 +131,6 @@ public class Config {
 
         public static boolean isConfiguredStockEnabled() {
                 return STOCK_ENABLED.get();
-        }
-
-        public static int getDungeonRunDurationTicks(int tier) {
-                List<? extends Integer> seconds = DUNGEON_RUN_DURATION_SECONDS.get();
-                if (seconds.isEmpty()) {
-                        return 1200 * 20;
-                }
-                int index = Math.min(Math.max(tier, 1), seconds.size()) - 1;
-                return Math.max(1, seconds.get(index)) * 20;
-        }
-
-        public static int getDungeonExtractionChannelTicks() {
-                return DUNGEON_EXTRACTION_CHANNEL_SECONDS.get() * 20;
-        }
-
-        public static double getDungeonExtractionRadius() {
-                return DUNGEON_EXTRACTION_RADIUS.get();
         }
 
         public static int getDungeonBoardingCountdownTicks() {

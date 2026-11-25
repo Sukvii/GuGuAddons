@@ -1,4 +1,4 @@
-package com.gugucraft.guguaddons.block.custom;
+package com.gugucraft.guguaddons.block.custom.expedition;
 
 import com.gugucraft.guguaddons.dungeon.DungeonBoarding;
 

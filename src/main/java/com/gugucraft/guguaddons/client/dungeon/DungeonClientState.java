@@ -6,7 +6,6 @@ import com.gugucraft.guguaddons.GuGuAddons;
 import com.gugucraft.guguaddons.dungeon.net.DungeonStateS2CPayload;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -19,7 +18,8 @@ public final class DungeonClientState {
     private static long clientTicks;
     private static int runId;
     private static long endTick;
-    private static List<BlockPos> extractionPoints = List.of();
+    private static List<DungeonStateS2CPayload.Point> extractionPoints = List.of();
+    private static long pointsReceivedTick;
     private static long channelStartTick;
     private static int channelTotal;
 
@@ -34,6 +34,7 @@ public final class DungeonClientState {
         }
         endTick = clientTicks + payload.remainingTicks();
         extractionPoints = List.copyOf(payload.extractionPoints());
+        pointsReceivedTick = clientTicks;
         channelTotal = payload.channelTotal();
         channelStartTick = clientTicks - payload.channelTicks();
     }
@@ -53,8 +54,13 @@ public final class DungeonClientState {
         return (int) Math.max(0L, endTick - clientTicks);
     }
 
-    public static List<BlockPos> extractionPoints() {
+    public static List<DungeonStateS2CPayload.Point> extractionPoints() {
         return extractionPoints;
+    }
+
+    /** Ticks until a timed point opens, counted down since the last update. */
+    public static int opensIn(DungeonStateS2CPayload.Point point) {
+        return (int) Math.max(0L, point.opensIn() - (clientTicks - pointsReceivedTick));
     }
 
     /** Extraction channel progress 0..1, or -1 when not channeling. */

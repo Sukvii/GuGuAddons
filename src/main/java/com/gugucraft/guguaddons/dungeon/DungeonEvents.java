@@ -8,6 +8,7 @@ import java.util.stream.Stream;
 
 import com.gugucraft.guguaddons.GuGuAddons;
 import com.gugucraft.guguaddons.config.Config;
+import com.gugucraft.guguaddons.dungeon.gen.ActiveLayouts;
 import com.gugucraft.guguaddons.dungeon.loot.LootMarks;
 import com.gugucraft.guguaddons.mixin.DelegateBorderChangeListenerAccessor;
 import com.gugucraft.guguaddons.mixin.WorldBorderAccessor;
@@ -81,6 +82,8 @@ public final class DungeonEvents {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         DungeonBoarding.clear();
+        DungeonExtraction.clear();
+        ActiveLayouts.clear();
     }
 
     /**

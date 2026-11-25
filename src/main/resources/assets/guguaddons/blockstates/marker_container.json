@@ -1,0 +1,19 @@
+{
+    "variants": {
+        "kind=random": {
+            "model": "guguaddons:block/marker_container"
+        },
+        "kind=supply": {
+            "model": "guguaddons:block/marker_container_supply"
+        },
+        "kind=armory": {
+            "model": "guguaddons:block/marker_container_armory"
+        },
+        "kind=valuables": {
+            "model": "guguaddons:block/marker_container_valuables"
+        },
+        "kind=safe": {
+            "model": "guguaddons:block/marker_container_safe"
+        }
+    }
+}

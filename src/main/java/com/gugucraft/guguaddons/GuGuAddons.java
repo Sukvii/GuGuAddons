@@ -20,6 +20,7 @@ import com.gugucraft.guguaddons.registry.ModAttachments;
 import com.gugucraft.guguaddons.registry.ModDataComponents;
 import com.gugucraft.guguaddons.registry.ModLootModifiers;
 import com.gugucraft.guguaddons.registry.ModStats;
+import com.gugucraft.guguaddons.registry.ModWorldgen;
 import com.gugucraft.guguaddons.dungeon.net.DungeonNetwork;
 import com.gugucraft.guguaddons.compat.ftbchunks.ChunkClaimEconomyHandler;
 import com.gugucraft.guguaddons.compat.ftbchunks.ChunkClaimEconomyNetwork;
@@ -55,6 +56,7 @@ public class GuGuAddons {
         ModAttachments.register(modEventBus);
         ModStats.register(modEventBus);
         ModLootModifiers.register(modEventBus);
+        ModWorldgen.register(modEventBus);
         com.gugucraft.guguaddons.registry.ModRecipes.register(modEventBus);
         modEventBus.addListener(ModCapabilities::registerCapabilities);
 

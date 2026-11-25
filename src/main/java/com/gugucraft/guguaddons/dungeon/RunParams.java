@@ -1,29 +1,116 @@
 package com.gugucraft.guguaddons.dungeon;
 
-import com.gugucraft.guguaddons.config.Config;
+import java.util.HashMap;
+import java.util.Map;
+
+import javax.annotation.Nullable;
+
+import com.gugucraft.guguaddons.dungeon.data.ExpeditionData;
+import com.gugucraft.guguaddons.dungeon.data.ExpeditionTier;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 
 /**
- * The parameters of one run. They are computed once when the run starts (from the voucher tier, and
- * later from the voucher modifiers) and every dungeon system reads them from here only. New parameters get a
- * default in {@link #load(CompoundTag)} so older saved runs stay readable.
+ * The parameters of one run, computed once when the run starts and read by every expedition system. They come
+ * from the voucher tier's data ({@code data/<ns>/expedition_tier/*.json}) and are later adjusted by voucher
+ * modifiers, which only change these numbers. Keys are plain strings so modifiers stay data-driven; missing keys
+ * fall back to {@link #DEFAULTS}.
  */
 public final class RunParams {
+    public static final String DURATION_SECONDS = "duration_seconds";
+    public static final String EXTRACTION_CHANNEL_SECONDS = "extraction_channel_seconds";
+    public static final String EXTRACTION_RADIUS = "extraction_radius";
+    public static final String EXTRACTION_POINTS = "extraction_points";
+    public static final String CONDITIONAL_EXTRACTION_CHANCE = "conditional_extraction_chance";
+    public static final String TIMED_CYCLE_SECONDS = "timed_cycle_seconds";
+    public static final String TIMED_OPEN_SECONDS = "timed_open_seconds";
+    public static final String GRID_RADIUS = "grid_radius";
+    public static final String ROOMS_MIN = "rooms_min";
+    public static final String ROOMS_MAX = "rooms_max";
+    public static final String LOOP_CHANCE = "loop_chance";
+    public static final String OBJECTIVE_ROOMS = "objective_rooms";
+    public static final String ORE_TYPES = "ore_types";
+    public static final String ORE_CHANCE = "ore_chance";
+    public static final String CONTAINER_CHANCE = "container_chance";
+    public static final String TRAP_CHANCE = "trap_chance.";
+    public static final String CONTAINERS = "containers.";
+    public static final String MOB_HEALTH = "mob_health";
+    public static final String MOB_DAMAGE = "mob_damage";
+    public static final String MOB_ARMOR = "mob_armor";
+    public static final String RING_SCALING = "ring_scaling.";
+    public static final String ELITE_CHANCE = "elite_chance";
+    public static final String ROAMING_START = "roaming_start";
+    public static final String ROAMING_PER_MINUTE = "roaming_per_minute";
+    public static final String ROAMING_MAX = "roaming_max";
+    public static final String ROAMING_INTERVAL_SECONDS = "roaming_interval_seconds";
+    public static final String EXTRACTION_WAVE_MOBS = "extraction_wave_mobs";
+    public static final String REVEAL_TIME = "reveal_time";
+    public static final String PAID_EXTRACTION_PRICE = "paid_extraction_price";
+    public static final String TINKERS_TIER_MIN = "tinkers_tier_min";
+    public static final String TINKERS_TIER_MAX = "tinkers_tier_max";
+    public static final String BOSS_HEALTH = "boss_health";
+    public static final String BOSS_DAMAGE = "boss_damage";
+
+    public static final String[] RINGS = { "inner", "middle", "outer" };
+    public static final String[] CONTAINER_KINDS = { "supply", "armory", "valuables", "safe" };
+
+    private static final Map<String, Double> DEFAULTS = new HashMap<>();
+
+    static {
+        DEFAULTS.put(DURATION_SECONDS, 1200.0D);
+        DEFAULTS.put(EXTRACTION_CHANNEL_SECONDS, 10.0D);
+        DEFAULTS.put(EXTRACTION_RADIUS, 2.5D);
+        DEFAULTS.put(EXTRACTION_POINTS, 3.0D);
+        DEFAULTS.put(CONDITIONAL_EXTRACTION_CHANCE, 0.5D);
+        DEFAULTS.put(TIMED_CYCLE_SECONDS, 300.0D);
+        DEFAULTS.put(TIMED_OPEN_SECONDS, 120.0D);
+        DEFAULTS.put(GRID_RADIUS, 3.0D);
+        DEFAULTS.put(ROOMS_MIN, 14.0D);
+        DEFAULTS.put(ROOMS_MAX, 18.0D);
+        DEFAULTS.put(LOOP_CHANCE, 0.15D);
+        DEFAULTS.put(OBJECTIVE_ROOMS, 1.0D);
+        DEFAULTS.put(ORE_TYPES, 1.0D);
+        DEFAULTS.put(ORE_CHANCE, 0.6D);
+        DEFAULTS.put(CONTAINER_CHANCE, 1.0D);
+        DEFAULTS.put(TRAP_CHANCE + "inner", 0.0D);
+        DEFAULTS.put(TRAP_CHANCE + "middle", 0.05D);
+        DEFAULTS.put(TRAP_CHANCE + "outer", 0.1D);
+        DEFAULTS.put(MOB_HEALTH, 1.0D);
+        DEFAULTS.put(MOB_DAMAGE, 1.0D);
+        DEFAULTS.put(MOB_ARMOR, 0.0D);
+        DEFAULTS.put(RING_SCALING + "inner", 1.0D);
+        DEFAULTS.put(RING_SCALING + "middle", 1.25D);
+        DEFAULTS.put(RING_SCALING + "outer", 1.5D);
+        DEFAULTS.put(ELITE_CHANCE, 0.03D);
+        DEFAULTS.put(ROAMING_START, 1.0D);
+        DEFAULTS.put(ROAMING_PER_MINUTE, 0.25D);
+        DEFAULTS.put(ROAMING_MAX, 8.0D);
+        DEFAULTS.put(ROAMING_INTERVAL_SECONDS, 30.0D);
+        DEFAULTS.put(EXTRACTION_WAVE_MOBS, 2.0D);
+        DEFAULTS.put(REVEAL_TIME, 1.0D);
+        DEFAULTS.put(PAID_EXTRACTION_PRICE, 500.0D);
+        DEFAULTS.put(TINKERS_TIER_MIN, 1.0D);
+        DEFAULTS.put(TINKERS_TIER_MAX, 2.0D);
+        DEFAULTS.put(BOSS_HEALTH, 8.0D);
+        DEFAULTS.put(BOSS_DAMAGE, 1.5D);
+    }
+
     private int tier;
-    private int durationTicks;
-    private int extractionChannelTicks;
-    private double extractionRadius;
+    private ResourceLocation theme;
+    private final Map<String, Double> values = new HashMap<>();
 
     private RunParams() {
     }
 
+    /** Parameters of a voucher tier, before modifiers. */
     public static RunParams forTier(int tier) {
         RunParams params = new RunParams();
         params.tier = Math.max(1, tier);
-        params.durationTicks = Config.getDungeonRunDurationTicks(params.tier);
-        params.extractionChannelTicks = Config.getDungeonExtractionChannelTicks();
-        params.extractionRadius = Config.getDungeonExtractionRadius();
+        ExpeditionTier definition = ExpeditionData.tier(params.tier);
+        params.theme = definition.theme();
+        params.values.putAll(definition.params());
         return params;
     }
 
@@ -31,38 +118,78 @@ public final class RunParams {
         return tier;
     }
 
+    public ResourceLocation theme() {
+        return theme;
+    }
+
+    public double get(String key) {
+        Double value = values.get(key);
+        if (value != null) {
+            return value;
+        }
+        Double fallback = DEFAULTS.get(key);
+        return fallback != null ? fallback : 0.0D;
+    }
+
+    public int getInt(String key) {
+        return Mth.floor(get(key) + 1.0E-6D);
+    }
+
+    public void set(String key, double value) {
+        values.put(key, value);
+    }
+
     public int durationTicks() {
-        return durationTicks;
+        return Math.max(20, Mth.floor(get(DURATION_SECONDS) * 20.0D));
     }
 
     public int extractionChannelTicks() {
-        return extractionChannelTicks;
+        return Math.max(1, Mth.floor(get(EXTRACTION_CHANNEL_SECONDS) * 20.0D));
     }
 
     public double extractionRadius() {
-        return extractionRadius;
+        return get(EXTRACTION_RADIUS);
+    }
+
+    /** Multiplier for mob strength in a ring (0 = start room, 1..3 = inner/middle/outer). */
+    public double ringScaling(int ring) {
+        return ring <= 0 ? 1.0D : get(RING_SCALING + RINGS[Math.min(ring, 3) - 1]);
+    }
+
+    public double trapChance(int ring) {
+        return ring <= 0 ? 0.0D : get(TRAP_CHANCE + RINGS[Math.min(ring, 3) - 1]);
+    }
+
+    /** Container kind weight in a ring (1..3). */
+    public double containerWeight(int ring, String kind) {
+        return ring <= 0 ? (kind.equals("supply") ? 1.0D : 0.0D)
+                : get(CONTAINERS + RINGS[Math.min(ring, 3) - 1] + "." + kind);
     }
 
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         tag.putInt("Tier", tier);
-        tag.putInt("DurationTicks", durationTicks);
-        tag.putInt("ExtractionChannelTicks", extractionChannelTicks);
-        tag.putDouble("ExtractionRadius", extractionRadius);
+        tag.putString("Theme", theme.toString());
+        CompoundTag valueTag = new CompoundTag();
+        values.forEach(valueTag::putDouble);
+        tag.put("Values", valueTag);
         return tag;
     }
 
     public static RunParams load(CompoundTag tag) {
-        RunParams params = forTier(tag.contains("Tier") ? tag.getInt("Tier") : 1);
-        if (tag.contains("DurationTicks")) {
-            params.durationTicks = tag.getInt("DurationTicks");
-        }
-        if (tag.contains("ExtractionChannelTicks")) {
-            params.extractionChannelTicks = tag.getInt("ExtractionChannelTicks");
-        }
-        if (tag.contains("ExtractionRadius")) {
-            params.extractionRadius = tag.getDouble("ExtractionRadius");
+        RunParams params = new RunParams();
+        params.tier = Math.max(1, tag.getInt("Tier"));
+        ResourceLocation theme = ResourceLocation.tryParse(tag.getString("Theme"));
+        params.theme = theme != null ? theme : ExpeditionData.tier(params.tier).theme();
+        CompoundTag valueTag = tag.getCompound("Values");
+        for (String key : valueTag.getAllKeys()) {
+            params.values.put(key, valueTag.getDouble(key));
         }
         return params;
+    }
+
+    @Nullable
+    public static Double defaultValue(String key) {
+        return DEFAULTS.get(key);
     }
 }

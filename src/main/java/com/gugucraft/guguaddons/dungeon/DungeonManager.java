@@ -8,8 +8,9 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 
 import com.gugucraft.guguaddons.GuGuAddons;
-import com.gugucraft.guguaddons.dungeon.gen.DungeonLayout;
-import com.gugucraft.guguaddons.dungeon.gen.DungeonLayouts;
+import com.gugucraft.guguaddons.dungeon.gen.ActiveLayouts;
+import com.gugucraft.guguaddons.dungeon.gen.LayoutGenerator;
+import com.gugucraft.guguaddons.dungeon.gen.RunLayout;
 import com.gugucraft.guguaddons.dungeon.loot.CarriedItems;
 import com.gugucraft.guguaddons.dungeon.net.DungeonNetwork;
 import com.gugucraft.guguaddons.registry.ModStats;
@@ -104,20 +105,29 @@ public final class DungeonManager {
         RunParams params = RunParams.forTier(tier);
         BlockPos origin = DungeonDimension.slotOrigin(slot);
 
-        DungeonLayout layout;
+        RunLayout layout;
         try {
-            layout = DungeonLayouts.generate(level, origin, runId, params);
-        } catch (RuntimeException e) {
+            layout = LayoutGenerator.generate(level, origin, slot, runId, params);
+        } catch (LayoutGenerator.LayoutException | RuntimeException e) {
             GuGuAddons.LOGGER.error("Failed to generate dungeon run {} in slot {}", runId, slot, e);
             tell(roster, Component.translatable("message.guguaddons.expedition.start.failed").withStyle(ChatFormatting.RED));
             return null;
+        }
+        ActiveLayouts.put(layout);
+        // Generate the start room before anyone arrives; the rest generates as players explore.
+        int spawnChunkX = layout.spawn().getX() >> 4;
+        int spawnChunkZ = layout.spawn().getZ() >> 4;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                level.getChunk(spawnChunkX + dx, spawnChunkZ + dz);
+            }
         }
 
         long now = now(server);
         DungeonRun run = new DungeonRun(runId, slot, teamId, origin, layout.spawn(), now, now + params.durationTicks(),
                 params);
-        for (BlockPos point : layout.extractionPoints()) {
-            run.addExtractionPoint(new ExtractionPoint(point));
+        for (ExtractionPoint point : layout.extractionPoints()) {
+            run.addExtractionPoint(point);
         }
         for (ServerPlayer player : roster) {
             run.addMember(new RunMember(player.getUUID(), player.getGameProfile().getName(), ReturnPoint.of(player),
@@ -156,12 +166,15 @@ public final class DungeonManager {
                 continue;
             }
             if (level != null) {
+                if (now % 20L == 0L && DungeonExtraction.tickPoints(level, run, now)) {
+                    broadcastState(server, run);
+                }
                 tickMembers(server, data, level, run, now);
             }
             if (!run.hasMemberInside()) {
                 closeRun(server, data, run);
             } else if (level != null && now % 10L == 0L) {
-                showExtractionPoints(level, run);
+                DungeonExtraction.showPoints(level, run, now);
             }
         }
     }
@@ -190,65 +203,7 @@ public final class DungeonManager {
                         player.getYRot(), player.getXRot());
                 continue;
             }
-            tickExtraction(data, run, member, player, now);
-        }
-    }
-
-    private static void tickExtraction(DungeonSavedData data, DungeonRun run, RunMember member, ServerPlayer player,
-            long now) {
-        UUID id = member.playerId();
-        int progress = run.channelTicks().getOrDefault(id, 0);
-        ExtractionPoint point = extractionPointAt(run, player);
-        if (point == null) {
-            if (progress > 0) {
-                run.channelTicks().remove(id);
-                player.displayClientMessage(Component.translatable("message.guguaddons.expedition.extract.interrupted")
-                        .withStyle(ChatFormatting.RED), true);
-                DungeonNetwork.sendState(player, run, now);
-            }
-            return;
-        }
-        int total = run.params().extractionChannelTicks();
-        progress++;
-        if (progress >= total) {
-            run.channelTicks().remove(id);
-            extract(data, run, member, player);
-            return;
-        }
-        run.channelTicks().put(id, progress);
-        if (progress == 1) {
-            DungeonNetwork.sendState(player, run, now);
-            player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE,
-                    SoundSource.PLAYERS, 0.6F, 1.4F);
-        }
-        if (progress % 20 == 1) {
-            player.displayClientMessage(Component.translatable("message.guguaddons.expedition.extract.channeling",
-                    Mth.ceil((total - progress) / 20.0F)).withStyle(ChatFormatting.GREEN), true);
-        }
-    }
-
-    @Nullable
-    private static ExtractionPoint extractionPointAt(DungeonRun run, Player player) {
-        double radius = run.params().extractionRadius();
-        for (ExtractionPoint point : run.extractionPoints()) {
-            if (point.contains(player.getX(), player.getY(), player.getZ(), radius)) {
-                return point;
-            }
-        }
-        return null;
-    }
-
-    private static void showExtractionPoints(ServerLevel level, DungeonRun run) {
-        for (ExtractionPoint point : run.extractionPoints()) {
-            BlockPos pos = point.pos();
-            if (!level.isLoaded(pos)) {
-                continue;
-            }
-            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5D, pos.getY() + 1.2D,
-                    pos.getZ() + 0.5D, 6, run.params().extractionRadius() * 0.5D, 0.4D,
-                    run.params().extractionRadius() * 0.5D, 0.0D);
-            level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5D, pos.getY() + 1.5D, pos.getZ() + 0.5D, 2,
-                    0.05D, 1.5D, 0.05D, 0.01D);
+            DungeonExtraction.tickChannel(data, run, member, player, now);
         }
     }
 
@@ -336,6 +291,7 @@ public final class DungeonManager {
             }
         }
         data.removeRun(run.id());
+        ActiveLayouts.remove(run.slot());
         ServerLevel level = DungeonDimension.get(server);
         if (level != null) {
             BlockPos origin = run.origin();
@@ -424,6 +380,29 @@ public final class DungeonManager {
 
     /* ---------------------------------------------------------------- admin */
 
+    /** Builds a layout in a fresh slot without a run (admin preview); returns the spawn or null. */
+    @Nullable
+    public static BlockPos previewLayout(MinecraftServer server, int tier) {
+        ServerLevel level = DungeonDimension.get(server);
+        if (level == null) {
+            return null;
+        }
+        DungeonSavedData data = DungeonSavedData.get(server);
+        int slot = data.allocateSlot();
+        if (slot < 0) {
+            return null;
+        }
+        try {
+            RunLayout layout = LayoutGenerator.generate(level, DungeonDimension.slotOrigin(slot), slot,
+                    data.allocateRunId(), RunParams.forTier(tier));
+            ActiveLayouts.put(layout);
+            return layout.spawn();
+        } catch (LayoutGenerator.LayoutException | RuntimeException e) {
+            GuGuAddons.LOGGER.error("Failed to generate a preview layout", e);
+            return null;
+        }
+    }
+
     /** Sets the remaining time of a run (admin/testing). */
     public static void setRemaining(MinecraftServer server, DungeonRun run, int ticks) {
         long now = now(server);
@@ -448,6 +427,21 @@ public final class DungeonManager {
         for (ServerPlayer player : players) {
             player.sendSystemMessage(message);
         }
+    }
+
+    /** Resends the HUD state to every member inside. */
+    public static void broadcastState(MinecraftServer server, DungeonRun run) {
+        long now = now(server);
+        for (RunMember member : run.members()) {
+            ServerPlayer player = member.isInside() ? server.getPlayerList().getPlayer(member.playerId()) : null;
+            if (player != null) {
+                DungeonNetwork.sendState(player, run, now);
+            }
+        }
+    }
+
+    public static void tellRun(MinecraftServer server, DungeonRun run, Component message) {
+        tellInside(server, run, message);
     }
 
     private static void tellInside(MinecraftServer server, DungeonRun run, Component message) {

@@ -1,0 +1,7 @@
+{
+    "variants": {
+        "": {
+            "model": "guguaddons:block/marker_spawner"
+        }
+    }
+}

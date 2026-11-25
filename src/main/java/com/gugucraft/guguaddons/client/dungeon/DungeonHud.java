@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.gugucraft.guguaddons.GuGuAddons;
 import com.gugucraft.guguaddons.dungeon.DungeonManager;
+import com.gugucraft.guguaddons.dungeon.net.DungeonStateS2CPayload;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
@@ -27,6 +28,9 @@ public final class DungeonHud {
             "expedition_hud");
     private static final String[] ARROWS = { "\u2191", "\u2197", "\u2192", "\u2198", "\u2193", "\u2199",
             "\u2190", "\u2196" };
+
+    private static final int CONDITION_TIMED = 3;
+    private static final String[] CONDITION_KEYS = { "open", "switch", "keycard", "timed" };
 
     private DungeonHud() {
     }
@@ -53,19 +57,34 @@ public final class DungeonHud {
         graphics.drawString(font, timer, x, y, 0xFFFFFF, true);
         y += 12;
 
-        List<BlockPos> points = DungeonClientState.extractionPoints();
+        List<DungeonStateS2CPayload.Point> points = DungeonClientState.extractionPoints();
         for (int i = 0; i < points.size(); i++) {
-            BlockPos point = points.get(i);
-            double dx = point.getX() + 0.5D - player.getX();
-            double dy = point.getY() + 1.0D - player.getY();
-            double dz = point.getZ() + 0.5D - player.getZ();
+            DungeonStateS2CPayload.Point point = points.get(i);
+            BlockPos pos = point.pos();
+            double dx = pos.getX() + 0.5D - player.getX();
+            double dy = pos.getY() + 1.0D - player.getY();
+            double dz = pos.getZ() + 0.5D - player.getZ();
             int distance = Mth.floor(Math.sqrt(dx * dx + dy * dy + dz * dz));
             double targetYaw = Math.toDegrees(Math.atan2(-dx, dz));
             double relative = Mth.wrapDegrees(targetYaw - player.getYRot());
             String arrow = ARROWS[Math.floorMod((int) Math.round(relative / 45.0D), ARROWS.length)];
+            Component status;
+            int color;
+            if (point.open()) {
+                status = Component.translatable("hud.guguaddons.expedition.status.open");
+                color = 0xA0FFA0;
+            } else if (point.condition() == CONDITION_TIMED) {
+                status = Component.translatable("hud.guguaddons.expedition.status.timed",
+                        DungeonManager.formatTime(DungeonClientState.opensIn(point)));
+                color = 0xFFD080;
+            } else {
+                status = Component.translatable("hud.guguaddons.expedition.status." + CONDITION_KEYS[Math.min(
+                        point.condition(), CONDITION_KEYS.length - 1)]);
+                color = 0xFFD080;
+            }
             Component line = Component.translatable("hud.guguaddons.expedition.extraction_point", i + 1,
-                    Component.literal(arrow).withStyle(ChatFormatting.GREEN), distance);
-            graphics.drawString(font, line, x, y, 0xA0FFA0, true);
+                    Component.literal(arrow), distance, status);
+            graphics.drawString(font, line, x, y, color, true);
             y += 10;
         }
 

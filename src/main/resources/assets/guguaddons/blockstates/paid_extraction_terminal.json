@@ -1,0 +1,19 @@
+{
+    "variants": {
+        "facing=north": {
+            "model": "guguaddons:block/paid_extraction_terminal"
+        },
+        "facing=east": {
+            "model": "guguaddons:block/paid_extraction_terminal",
+            "y": 90
+        },
+        "facing=south": {
+            "model": "guguaddons:block/paid_extraction_terminal",
+            "y": 180
+        },
+        "facing=west": {
+            "model": "guguaddons:block/paid_extraction_terminal",
+            "y": 270
+        }
+    }
+}

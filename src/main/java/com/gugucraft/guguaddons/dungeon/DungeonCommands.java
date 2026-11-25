@@ -12,6 +12,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,6 +30,10 @@ public final class DungeonCommands {
                         .then(Commands.argument("tier", IntegerArgumentType.integer(1, 10))
                                 .executes(ctx -> start(ctx, IntegerArgumentType.getInteger(ctx, "tier")))))
                 .then(Commands.literal("list").executes(DungeonCommands::list))
+                .then(Commands.literal("preview")
+                        .executes(ctx -> preview(ctx, 1))
+                        .then(Commands.argument("tier", IntegerArgumentType.integer(1, 10))
+                                .executes(ctx -> preview(ctx, IntegerArgumentType.getInteger(ctx, "tier")))))
                 .then(Commands.literal("extract")
                         .executes(ctx -> extract(ctx, ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("player", EntityArgument.player())
@@ -52,6 +57,18 @@ public final class DungeonCommands {
         }
         DungeonRun run = DungeonManager.startRun(player.server, null, List.of(player), tier);
         return run == null ? 0 : 1;
+    }
+
+    /** Generates a map in a fresh slot without starting a run, for builders to look at. */
+    private static int preview(CommandContext<CommandSourceStack> ctx, int tier) {
+        BlockPos spawn = DungeonManager.previewLayout(ctx.getSource().getServer(), tier);
+        if (spawn == null) {
+            ctx.getSource().sendFailure(Component.translatable("message.guguaddons.expedition.start.failed"));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.guguaddons.expedition.preview", tier,
+                spawn.getX(), spawn.getY(), spawn.getZ()), true);
+        return 1;
     }
 
     private static int list(CommandContext<CommandSourceStack> ctx) {

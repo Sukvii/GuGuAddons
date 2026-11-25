@@ -1,13 +1,10 @@
 {
   "type": "guguaddons:expedition",
   "generator": {
-    "type": "minecraft:flat",
-    "settings": {
-      "biome": "guguaddons:expedition",
-      "features": false,
-      "lakes": false,
-      "layers": [],
-      "structure_overrides": []
+    "type": "guguaddons:expedition",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "guguaddons:expedition"
     }
   }
 }

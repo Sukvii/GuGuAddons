@@ -1,0 +1,10 @@
+{
+    "variants": {
+        "open=true": {
+            "model": "guguaddons:block/extraction_point_open"
+        },
+        "open=false": {
+            "model": "guguaddons:block/extraction_point_closed"
+        }
+    }
+}
