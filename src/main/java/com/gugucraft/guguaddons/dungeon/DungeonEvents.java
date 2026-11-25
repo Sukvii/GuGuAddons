@@ -83,6 +83,7 @@ public final class DungeonEvents {
     public static void onServerStopped(ServerStoppedEvent event) {
         DungeonBoarding.clear();
         DungeonExtraction.clear();
+        DungeonMobs.clear();
         ActiveLayouts.clear();
     }
 

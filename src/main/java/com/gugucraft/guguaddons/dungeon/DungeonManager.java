@@ -160,6 +160,12 @@ public final class DungeonManager {
         }
         long now = now(server);
         ServerLevel level = DungeonDimension.get(server);
+        if (level != null && now % 20L == 0L) {
+            DungeonMobs.tickSpecials(level);
+        }
+        if (level != null && now % 5L == 0L) {
+            DungeonMobs.tickBossBars(level);
+        }
         for (DungeonRun run : data.runsSnapshot()) {
             if (now >= run.endTick()) {
                 timeout(server, data, run);
@@ -170,6 +176,9 @@ public final class DungeonManager {
                     broadcastState(server, run);
                 }
                 tickMembers(server, data, level, run, now);
+                if (now % 20L == 0L) {
+                    DungeonMobs.tickRoaming(level, run, now);
+                }
             }
             if (!run.hasMemberInside()) {
                 closeRun(server, data, run);
@@ -292,6 +301,7 @@ public final class DungeonManager {
         }
         data.removeRun(run.id());
         ActiveLayouts.remove(run.slot());
+        DungeonMobs.forgetRun(run.id());
         ServerLevel level = DungeonDimension.get(server);
         if (level != null) {
             BlockPos origin = run.origin();

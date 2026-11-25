@@ -1,0 +1,8 @@
+{
+    "parent": "minecraft:block/cube_bottom_top",
+    "textures": {
+        "top": "guguaddons:block/expedition_crate_top",
+        "bottom": "guguaddons:block/expedition_crate_top",
+        "side": "guguaddons:block/expedition_crate_armory"
+    }
+}

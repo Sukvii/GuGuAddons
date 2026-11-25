@@ -57,6 +57,8 @@ public class GuGuAddons {
         ModStats.register(modEventBus);
         ModLootModifiers.register(modEventBus);
         ModWorldgen.register(modEventBus);
+        com.gugucraft.guguaddons.registry.ModEntities.register(modEventBus);
+        com.gugucraft.guguaddons.registry.ModMenus.register(modEventBus);
         com.gugucraft.guguaddons.registry.ModRecipes.register(modEventBus);
         modEventBus.addListener(ModCapabilities::registerCapabilities);
 

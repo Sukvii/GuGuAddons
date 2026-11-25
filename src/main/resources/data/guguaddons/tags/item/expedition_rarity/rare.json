@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:emerald",
+    "minecraft:diamond",
+    "minecraft:golden_apple",
+    "minecraft:trial_key",
+    "minecraft:tripwire_hook"
+  ]
+}

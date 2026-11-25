@@ -259,5 +259,22 @@
   "hud.guguaddons.expedition.status.switch": "需拉电闸",
   "hud.guguaddons.expedition.status.keycard": "需通行卡",
   "hud.guguaddons.expedition.status.timed": "%s 后开放",
-  "command.guguaddons.expedition.preview": "已生成 %s 级地图预览：出生点在副本维度 %s %s %s。"
+  "command.guguaddons.expedition.preview": "已生成 %s 级地图预览：出生点在副本维度 %s %s %s。",
+  "block.guguaddons.expedition_crate_supply": "杂物箱",
+  "block.guguaddons.expedition_crate_armory": "军械箱",
+  "block.guguaddons.expedition_crate_valuables": "贵重品箱",
+  "block.guguaddons.expedition_safe": "保险箱",
+  "block.guguaddons.expedition_boss_altar": "首领祭坛",
+  "entity.guguaddons.expedition_corpse": "尸体",
+  "entity.guguaddons.expedition_corpse.named": "%s的尸体",
+  "entity.guguaddons.expedition.elite": "%s的%s",
+  "entity.guguaddons.expedition.boss": "守卫者 %s",
+  "affix.guguaddons.expedition.regen_aura": "治愈光环",
+  "affix.guguaddons.expedition.speed_aura": "鼓舞光环",
+  "affix.guguaddons.expedition.poison_hit": "剧毒",
+  "affix.guguaddons.expedition.weakness_hit": "虚弱",
+  "affix.guguaddons.expedition.lifesteal": "吸血",
+  "message.guguaddons.expedition.trap.explosion": "箱子里藏着炸药！",
+  "message.guguaddons.expedition.trap.mobs": "动静引来了怪物！",
+  "message.guguaddons.expedition.trap.poison": "一团毒雾喷了出来！"
 }

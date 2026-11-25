@@ -61,6 +61,17 @@ public class ModItems {
         public static final DeferredItem<Item> PAID_EXTRACTION_TERMINAL = ITEMS.register("paid_extraction_terminal",
                         () -> new BlockItem(ModBlocks.PAID_EXTRACTION_TERMINAL.get(), new Item.Properties()));
 
+        public static final DeferredItem<Item> EXPEDITION_CRATE_SUPPLY = ITEMS.register("expedition_crate_supply",
+                        () -> new BlockItem(ModBlocks.EXPEDITION_CRATE_SUPPLY.get(), new Item.Properties()));
+        public static final DeferredItem<Item> EXPEDITION_CRATE_ARMORY = ITEMS.register("expedition_crate_armory",
+                        () -> new BlockItem(ModBlocks.EXPEDITION_CRATE_ARMORY.get(), new Item.Properties()));
+        public static final DeferredItem<Item> EXPEDITION_CRATE_VALUABLES = ITEMS.register("expedition_crate_valuables",
+                        () -> new BlockItem(ModBlocks.EXPEDITION_CRATE_VALUABLES.get(), new Item.Properties()));
+        public static final DeferredItem<Item> EXPEDITION_SAFE = ITEMS.register("expedition_safe",
+                        () -> new BlockItem(ModBlocks.EXPEDITION_SAFE.get(), new Item.Properties()));
+        public static final DeferredItem<Item> EXPEDITION_BOSS_ALTAR = ITEMS.register("expedition_boss_altar",
+                        () -> new BlockItem(ModBlocks.EXPEDITION_BOSS_ALTAR.get(), new Item.Properties()));
+
         public static final DeferredItem<Item> TAB_ICON = ITEMS.register("tab_icon",
                         () -> new Item(new Item.Properties()));
 

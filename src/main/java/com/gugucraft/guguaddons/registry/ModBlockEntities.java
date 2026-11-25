@@ -20,6 +20,17 @@ public class ModBlockEntities {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, GuGuAddons.MODID);
 
+    public static final Supplier<BlockEntityType<com.gugucraft.guguaddons.block.entity.ExpeditionCrateBlockEntity>> EXPEDITION_CRATE =
+            BLOCK_ENTITIES.register("expedition_crate", () ->
+                    BlockEntityType.Builder.of(com.gugucraft.guguaddons.block.entity.ExpeditionCrateBlockEntity::new,
+                            ModBlocks.EXPEDITION_CRATE_SUPPLY.get(), ModBlocks.EXPEDITION_CRATE_ARMORY.get(),
+                            ModBlocks.EXPEDITION_CRATE_VALUABLES.get(), ModBlocks.EXPEDITION_SAFE.get()).build(null));
+
+    public static final Supplier<BlockEntityType<com.gugucraft.guguaddons.block.entity.ExpeditionBossAltarBlockEntity>> EXPEDITION_BOSS_ALTAR =
+            BLOCK_ENTITIES.register("expedition_boss_altar", () ->
+                    BlockEntityType.Builder.of(com.gugucraft.guguaddons.block.entity.ExpeditionBossAltarBlockEntity::new,
+                            ModBlocks.EXPEDITION_BOSS_ALTAR.get()).build(null));
+
     public static final Supplier<BlockEntityType<QuestInterfaceBlockEntity>> QUEST_INTERFACE =
             BLOCK_ENTITIES.register("quest_interface", () ->
                     BlockEntityType.Builder.of(QuestInterfaceBlockEntity::new,

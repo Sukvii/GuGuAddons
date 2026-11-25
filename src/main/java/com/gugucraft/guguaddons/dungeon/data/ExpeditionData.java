@@ -162,7 +162,8 @@ public final class ExpeditionData {
                 location(json, "vault_key", "minecraft:trial_key"),
                 location(json, "extraction_keycard", "minecraft:tripwire_hook"),
                 GsonHelper.getAsInt(json, "spawner_total_mobs", 6),
-                GsonHelper.getAsInt(json, "spawner_simultaneous_mobs", 3));
+                GsonHelper.getAsInt(json, "spawner_simultaneous_mobs", 3),
+                gear(GsonHelper.getAsJsonObject(json, "gear", new JsonObject())));
     }
 
     private static ResourceLocation location(JsonObject json, String key, String fallback) {
@@ -215,6 +216,30 @@ public final class ExpeditionData {
                     ringIndex(GsonHelper.getAsString(entry, "min_ring", "inner")),
                     GsonHelper.getAsInt(entry, "min_tier", 1),
                     GsonHelper.getAsBoolean(entry, "armed", false)));
+        }
+        return List.copyOf(result);
+    }
+
+    private static ExpeditionTheme.Gear gear(JsonObject json) {
+        return new ExpeditionTheme.Gear(
+                ids(json, "weapons", "tconstruct:sword", "tconstruct:cleaver", "tconstruct:dagger", "tconstruct:hand_axe"),
+                ids(json, "helmets", "tconstruct:plate_helmet"),
+                ids(json, "chestplates", "tconstruct:plate_chestplate"),
+                ids(json, "leggings", "tconstruct:plate_leggings"),
+                ids(json, "boots", "tconstruct:plate_boots"),
+                GsonHelper.getAsDouble(json, "armor_chance", 0.35D));
+    }
+
+    private static List<ResourceLocation> ids(JsonObject json, String key, String... fallback) {
+        List<ResourceLocation> result = new ArrayList<>();
+        if (json.has(key)) {
+            for (JsonElement element : GsonHelper.getAsJsonArray(json, key)) {
+                result.add(ResourceLocation.parse(element.getAsString()));
+            }
+        } else {
+            for (String id : fallback) {
+                result.add(ResourceLocation.parse(id));
+            }
         }
         return List.copyOf(result);
     }

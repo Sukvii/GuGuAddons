@@ -56,6 +56,19 @@ public class ModBlocks {
                                         BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()
                                                         .sound(SoundType.METAL).noOcclusion().lightLevel(state -> 6)));
 
+        public static final DeferredBlock<Block> EXPEDITION_CRATE_SUPPLY = registerCrate("expedition_crate_supply",
+                        com.gugucraft.guguaddons.block.custom.expedition.ContainerMarkerBlock.Kind.SUPPLY, SoundType.WOOD);
+        public static final DeferredBlock<Block> EXPEDITION_CRATE_ARMORY = registerCrate("expedition_crate_armory",
+                        com.gugucraft.guguaddons.block.custom.expedition.ContainerMarkerBlock.Kind.ARMORY, SoundType.WOOD);
+        public static final DeferredBlock<Block> EXPEDITION_CRATE_VALUABLES = registerCrate("expedition_crate_valuables",
+                        com.gugucraft.guguaddons.block.custom.expedition.ContainerMarkerBlock.Kind.VALUABLES, SoundType.WOOD);
+        public static final DeferredBlock<Block> EXPEDITION_SAFE = registerCrate("expedition_safe",
+                        com.gugucraft.guguaddons.block.custom.expedition.ContainerMarkerBlock.Kind.SAFE, SoundType.METAL);
+        public static final DeferredBlock<Block> EXPEDITION_BOSS_ALTAR = BLOCKS.register("expedition_boss_altar",
+                        () -> new com.gugucraft.guguaddons.block.custom.expedition.ExpeditionBossAltarBlock(
+                                        BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()
+                                                        .sound(SoundType.DEEPSLATE_BRICKS).lightLevel(state -> 5)));
+
         public static final DeferredBlock<Block> QUEST_INTERFACE_BLOCK = BLOCKS.register("quest_interface",
                         () -> new QuestInterfaceBlock(BlockBehaviour.Properties.of().strength(3.0F)
                                         .sound(SoundType.METAL).noOcclusion()));
@@ -112,6 +125,13 @@ public class ModBlocks {
                         com.gugucraft.guguaddons.block.custom.expedition.MarkerBlock.Type type) {
                 return BLOCKS.register(name, () -> new com.gugucraft.guguaddons.block.custom.expedition.MarkerBlock(type,
                                 markerProperties()));
+        }
+
+        private static DeferredBlock<Block> registerCrate(String name,
+                        com.gugucraft.guguaddons.block.custom.expedition.ContainerMarkerBlock.Kind kind, SoundType sound) {
+                return BLOCKS.register(name, () -> new com.gugucraft.guguaddons.block.custom.expedition.ExpeditionCrateBlock(
+                                kind, BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()
+                                                .sound(sound)));
         }
 
         public static void register(IEventBus eventBus) {

@@ -67,6 +67,7 @@ public class GuGuAddonsClient {
                 modEventBus.addListener(GuGuAddonsClient::registerClientExtensions);
                 modEventBus.addListener(GuGuAddonsClient::registerParticleProviders);
                 modEventBus.addListener(com.gugucraft.guguaddons.client.dungeon.DungeonHud::onRegisterGuiLayers);
+                modEventBus.addListener(GuGuAddonsClient::registerMenuScreens);
 
                 // Allows NeoForge to create a config screen for this mod's configs.
                 // The config screen is accessed by going to the Mods screen > clicking on your
@@ -146,8 +147,15 @@ public class GuGuAddonsClient {
                 });
         }
 
+        static void registerMenuScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
+                event.register(com.gugucraft.guguaddons.registry.ModMenus.EXPEDITION_CRATE.get(),
+                                com.gugucraft.guguaddons.client.screen.ExpeditionCrateScreen::new);
+        }
+
         public static void registerRenderers(
                         net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+                event.registerEntityRenderer(com.gugucraft.guguaddons.registry.ModEntities.EXPEDITION_CORPSE.get(),
+                                com.gugucraft.guguaddons.client.renderer.ExpeditionCorpseRenderer::new);
                 event.registerBlockEntityRenderer(ModBlockEntities.QUEST_INPUT.get(),
                                 com.gugucraft.guguaddons.client.renderer.QuestInputRenderer::new);
                 event.registerBlockEntityRenderer(ModBlockEntities.VACUUM_CHAMBER.get(),

@@ -42,7 +42,17 @@ public record ExpeditionTheme(
         ResourceLocation vaultKey,
         ResourceLocation extractionKeycard,
         int spawnerTotalMobs,
-        int spawnerSimultaneousMobs) {
+        int spawnerSimultaneousMobs,
+        Gear gear) {
+
+    /**
+     * Tinkers' gear for armed mobs: one random item per slot, materials of the run's Tinkers tier range. Ranged
+     * mobs keep their vanilla weapon and only get armor.
+     */
+    public record Gear(List<ResourceLocation> weapons, List<ResourceLocation> helmets,
+            List<ResourceLocation> chestplates, List<ResourceLocation> leggings, List<ResourceLocation> boots,
+            double armorChance) {
+    }
 
     /**
      * A room template choice.

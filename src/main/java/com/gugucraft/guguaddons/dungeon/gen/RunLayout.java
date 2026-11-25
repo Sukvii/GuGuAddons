@@ -31,6 +31,16 @@ public record RunLayout(
         List<BlockState> ores,
         Map<ResourceLocation, StructureTemplate> templates) {
 
+    /** Ring of the piece containing the position (0 start .. 3 outer), or -1 outside the map. */
+    public int ringAt(BlockPos pos) {
+        for (Piece piece : pieces) {
+            if (piece.box().isInside(pos)) {
+                return piece.ring();
+            }
+        }
+        return -1;
+    }
+
     public enum Kind {
         START,
         ROOM,

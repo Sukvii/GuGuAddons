@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:gold_ingot",
+    "minecraft:ender_pearl",
+    "minecraft:golden_carrot",
+    "minecraft:amethyst_shard",
+    "minecraft:name_tag"
+  ]
+}

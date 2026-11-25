@@ -259,5 +259,22 @@
   "hud.guguaddons.expedition.status.switch": "needs switch",
   "hud.guguaddons.expedition.status.keycard": "needs keycard",
   "hud.guguaddons.expedition.status.timed": "opens in %s",
-  "command.guguaddons.expedition.preview": "Preview map generated for tier %s: run spawn at %s %s %s (expedition dimension)."
+  "command.guguaddons.expedition.preview": "Preview map generated for tier %s: run spawn at %s %s %s (expedition dimension).",
+  "block.guguaddons.expedition_crate_supply": "Supply Crate",
+  "block.guguaddons.expedition_crate_armory": "Armory Crate",
+  "block.guguaddons.expedition_crate_valuables": "Valuables Case",
+  "block.guguaddons.expedition_safe": "Safe",
+  "block.guguaddons.expedition_boss_altar": "Boss Altar",
+  "entity.guguaddons.expedition_corpse": "Corpse",
+  "entity.guguaddons.expedition_corpse.named": "Corpse of %s",
+  "entity.guguaddons.expedition.elite": "%s %s",
+  "entity.guguaddons.expedition.boss": "Guardian %s",
+  "affix.guguaddons.expedition.regen_aura": "Mending",
+  "affix.guguaddons.expedition.speed_aura": "Rallying",
+  "affix.guguaddons.expedition.poison_hit": "Venomous",
+  "affix.guguaddons.expedition.weakness_hit": "Enfeebling",
+  "affix.guguaddons.expedition.lifesteal": "Vampiric",
+  "message.guguaddons.expedition.trap.explosion": "It was rigged to blow!",
+  "message.guguaddons.expedition.trap.mobs": "The noise drew something in!",
+  "message.guguaddons.expedition.trap.poison": "A cloud of poison bursts out!"
 }

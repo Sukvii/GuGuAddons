@@ -1,12 +1,581 @@
 package com.gugucraft.guguaddons.dungeon;
 
-import net.minecraft.server.level.ServerPlayer;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
-/** Expedition mobs. Phase 3 placeholder: extraction waves arrive with the mob system. */
+import javax.annotation.Nullable;
+
+import com.gugucraft.guguaddons.GuGuAddons;
+import com.gugucraft.guguaddons.compat.tconstruct.TinkersBridge;
+import com.gugucraft.guguaddons.dungeon.data.ExpeditionTheme;
+import com.gugucraft.guguaddons.dungeon.gen.ActiveLayouts;
+import com.gugucraft.guguaddons.dungeon.gen.MarkerContent;
+import com.gugucraft.guguaddons.dungeon.gen.RunLayout;
+import com.gugucraft.guguaddons.dungeon.loot.LootMarks;
+import com.gugucraft.guguaddons.entity.ExpeditionCorpseEntity;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.CrossbowAttackMob;
+import net.minecraft.world.entity.monster.RangedAttackMob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+
+/**
+ * Expedition mobs (D10): strength scaled by tier and ring, Tinkers' gear for armed humanoids (never dropped),
+ * elites with an aura or on-hit affix that leave a lootable corpse, bosses with a boss bar, roaming mobs that
+ * grow over time and waves during extraction.
+ */
+@EventBusSubscriber(modid = GuGuAddons.MODID)
 public final class DungeonMobs {
+    public static final String TAG_RUN = "guguaddons_expedition_run";
+    public static final String TAG_ROLE = "guguaddons_expedition_role";
+    public static final String TAG_AFFIX = "guguaddons_expedition_affix";
+    public static final String ROLE_NORMAL = "normal";
+    public static final String ROLE_ROAMING = "roaming";
+    public static final String ROLE_WAVE = "wave";
+    public static final String ROLE_ELITE = "elite";
+    public static final String ROLE_BOSS = "boss";
+
+    private static final ResourceLocation HEALTH_ID = id("expedition_health");
+    private static final ResourceLocation DAMAGE_ID = id("expedition_damage");
+    private static final ResourceLocation ARMOR_ID = id("expedition_armor");
+    private static final ResourceLocation ELITE_HEALTH_ID = id("expedition_elite_health");
+    private static final ResourceLocation ELITE_DAMAGE_ID = id("expedition_elite_damage");
+    private static final ResourceLocation ELITE_KNOCKBACK_ID = id("expedition_elite_knockback");
+    private static final double ELITE_HEALTH = 4.0D;
+    private static final double ELITE_DAMAGE = 1.5D;
+
+    public enum Affix {
+        REGEN_AURA,
+        SPEED_AURA,
+        POISON_HIT,
+        WEAKNESS_HIT,
+        LIFESTEAL;
+
+        public String key() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
+    }
+
+    private static final Map<UUID, Affix> ELITES = new HashMap<>();
+    private static final Map<UUID, ServerBossEvent> BOSS_BARS = new HashMap<>();
+    private static final Map<Integer, Long> LAST_ROAMING_SPAWN = new HashMap<>();
+
     private DungeonMobs() {
     }
 
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(GuGuAddons.MODID, path);
+    }
+
+    /* ---------------------------------------------------------------- spawning */
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onFinalizeSpawn(FinalizeSpawnEvent event) {
+        Mob mob = event.getEntity();
+        ServerLevel level = event.getLevel().getLevel();
+        if (!DungeonDimension.is(level) || event.isSpawnCancelled()) {
+            return;
+        }
+        RunLayout layout = ActiveLayouts.get(DungeonDimension.slotAt(event.getX(), event.getZ()));
+        if (layout == null) {
+            return;
+        }
+        int ring = Math.max(1, layout.ringAt(BlockPos.containing(event.getX(), event.getY(), event.getZ())));
+        CompoundTag data = mob.getPersistentData();
+        if (data.contains(TAG_RUN)) {
+            return;
+        }
+        String role = data.contains(TAG_ROLE) ? data.getString(TAG_ROLE) : ROLE_NORMAL;
+        prepare(mob, layout, ring, role, mob.getRandom());
+    }
+
+    private static void prepare(Mob mob, RunLayout layout, int ring, String role, RandomSource random) {
+        RunParams params = layout.params();
+        CompoundTag data = mob.getPersistentData();
+        data.putInt(TAG_RUN, layout.runId());
+        data.putString(TAG_ROLE, role);
+        boolean boss = ROLE_BOSS.equals(role);
+
+        double scaling = params.ringScaling(ring);
+        double health = params.get(RunParams.MOB_HEALTH) * scaling * (boss ? params.get(RunParams.BOSS_HEALTH) : 1.0D);
+        double damage = params.get(RunParams.MOB_DAMAGE) * scaling * (boss ? params.get(RunParams.BOSS_DAMAGE) : 1.0D);
+        multiply(mob, Attributes.MAX_HEALTH, HEALTH_ID, health);
+        multiply(mob, Attributes.ATTACK_DAMAGE, DAMAGE_ID, damage);
+        add(mob, Attributes.ARMOR, ARMOR_ID, params.get(RunParams.MOB_ARMOR));
+
+        ExpeditionTheme theme = layout.theme();
+        ExpeditionTheme.MobEntry entry = entryFor(boss ? theme.bosses() : theme.mobs(), mob.getType());
+        if (entry != null && entry.armed()) {
+            equip(mob, theme.gear(), params, boss, random);
+        }
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            mob.setDropChance(slot, 0.0F);
+        }
+        if (!boss && entry != null && entry.armed() && random.nextDouble() < params.get(RunParams.ELITE_CHANCE)) {
+            makeElite(mob, random);
+        }
+        if (boss) {
+            mob.setCustomName(Component.translatable("entity.guguaddons.expedition.boss",
+                    mob.getType().getDescription()).withStyle(ChatFormatting.DARK_RED));
+            mob.setCustomNameVisible(true);
+        }
+        mob.setPersistenceRequired();
+        mob.setHealth(mob.getMaxHealth());
+    }
+
+    @Nullable
+    private static ExpeditionTheme.MobEntry entryFor(List<ExpeditionTheme.MobEntry> entries, EntityType<?> type) {
+        ResourceLocation typeId = BuiltInRegistries.ENTITY_TYPE.getKey(type);
+        for (ExpeditionTheme.MobEntry entry : entries) {
+            if (entry.entity().equals(typeId)) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    private static void multiply(Mob mob, Holder<Attribute> attribute, ResourceLocation id, double factor) {
+        AttributeInstance instance = mob.getAttribute(attribute);
+        if (instance != null && Math.abs(factor - 1.0D) > 1.0E-4D) {
+            instance.addOrReplacePermanentModifier(new AttributeModifier(id, factor - 1.0D,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+    }
+
+    private static void add(Mob mob, Holder<Attribute> attribute, ResourceLocation id, double amount) {
+        AttributeInstance instance = mob.getAttribute(attribute);
+        if (instance != null && amount != 0.0D) {
+            instance.addOrReplacePermanentModifier(new AttributeModifier(id, amount,
+                    AttributeModifier.Operation.ADD_VALUE));
+        }
+    }
+
+    private static void equip(Mob mob, ExpeditionTheme.Gear gear, RunParams params, boolean boss,
+            RandomSource random) {
+        int minTier = params.getInt(RunParams.TINKERS_TIER_MIN);
+        int maxTier = params.getInt(RunParams.TINKERS_TIER_MAX);
+        if (boss) {
+            minTier = maxTier;
+        }
+        boolean ranged = mob instanceof RangedAttackMob || mob instanceof CrossbowAttackMob;
+        if (!ranged && !gear.weapons().isEmpty()) {
+            ItemStack weapon = TinkersBridge.buildTool(gear.weapons().get(random.nextInt(gear.weapons().size())),
+                    minTier, maxTier, random);
+            if (weapon != null) {
+                mob.setItemSlot(EquipmentSlot.MAINHAND, weapon);
+            }
+        }
+        equipArmor(mob, EquipmentSlot.HEAD, gear.helmets(), gear.armorChance(), boss, minTier, maxTier, random);
+        equipArmor(mob, EquipmentSlot.CHEST, gear.chestplates(), gear.armorChance(), boss, minTier, maxTier, random);
+        equipArmor(mob, EquipmentSlot.LEGS, gear.leggings(), gear.armorChance(), boss, minTier, maxTier, random);
+        equipArmor(mob, EquipmentSlot.FEET, gear.boots(), gear.armorChance(), boss, minTier, maxTier, random);
+    }
+
+    private static void equipArmor(Mob mob, EquipmentSlot slot, List<ResourceLocation> items, double chance,
+            boolean always, int minTier, int maxTier, RandomSource random) {
+        if (items.isEmpty() || (!always && random.nextDouble() >= chance)) {
+            return;
+        }
+        ItemStack armor = TinkersBridge.buildTool(items.get(random.nextInt(items.size())), minTier, maxTier, random);
+        if (armor != null) {
+            mob.setItemSlot(slot, armor);
+        }
+    }
+
+    /* ---------------------------------------------------------------- elites */
+
+    private static void makeElite(Mob mob, RandomSource random) {
+        Affix affix = Affix.values()[random.nextInt(Affix.values().length)];
+        CompoundTag data = mob.getPersistentData();
+        data.putString(TAG_ROLE, ROLE_ELITE);
+        data.putString(TAG_AFFIX, affix.key());
+        multiply(mob, Attributes.MAX_HEALTH, ELITE_HEALTH_ID, ELITE_HEALTH);
+        multiply(mob, Attributes.ATTACK_DAMAGE, ELITE_DAMAGE_ID, ELITE_DAMAGE);
+        add(mob, Attributes.KNOCKBACK_RESISTANCE, ELITE_KNOCKBACK_ID, 0.8D);
+        mob.setCustomName(Component.translatable("entity.guguaddons.expedition.elite",
+                Component.translatable("affix.guguaddons.expedition." + affix.key()),
+                mob.getType().getDescription()).withStyle(ChatFormatting.GOLD));
+        mob.setCustomNameVisible(true);
+        ELITES.put(mob.getUUID(), affix);
+    }
+
+    @Nullable
+    private static Affix affixOf(Entity entity) {
+        Affix affix = ELITES.get(entity.getUUID());
+        if (affix == null && entity.getPersistentData().contains(TAG_AFFIX)) {
+            for (Affix candidate : Affix.values()) {
+                if (candidate.key().equals(entity.getPersistentData().getString(TAG_AFFIX))) {
+                    affix = candidate;
+                    ELITES.put(entity.getUUID(), affix);
+                }
+            }
+        }
+        return affix;
+    }
+
+    private static boolean isElite(Entity entity) {
+        return ROLE_ELITE.equals(entity.getPersistentData().getString(TAG_ROLE));
+    }
+
+    private static boolean isBoss(Entity entity) {
+        return ROLE_BOSS.equals(entity.getPersistentData().getString(TAG_ROLE));
+    }
+
+    @SubscribeEvent
+    public static void onDamage(LivingDamageEvent.Post event) {
+        Entity attacker = event.getSource().getEntity();
+        LivingEntity victim = event.getEntity();
+        if (attacker == null || !DungeonDimension.is(attacker.level()) || !(victim instanceof Player)) {
+            return;
+        }
+        Affix affix = affixOf(attacker);
+        if (affix == null) {
+            return;
+        }
+        switch (affix) {
+            case POISON_HIT -> victim.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0), attacker);
+            case WEAKNESS_HIT -> victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0), attacker);
+            case LIFESTEAL -> {
+                if (attacker instanceof LivingEntity living) {
+                    living.heal(event.getNewDamage() * 0.5F);
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** Aura elites buff mobs around them; boss bars follow their boss. Called every 20 ticks. */
+    static void tickSpecials(ServerLevel level) {
+        Iterator<Map.Entry<UUID, Affix>> elites = ELITES.entrySet().iterator();
+        while (elites.hasNext()) {
+            Map.Entry<UUID, Affix> entry = elites.next();
+            Entity entity = level.getEntity(entry.getKey());
+            if (entity == null) {
+                continue;
+            }
+            if (!entity.isAlive()) {
+                elites.remove();
+                continue;
+            }
+            if (entry.getValue() == Affix.REGEN_AURA || entry.getValue() == Affix.SPEED_AURA) {
+                MobEffectInstance effect = entry.getValue() == Affix.REGEN_AURA
+                        ? new MobEffectInstance(MobEffects.REGENERATION, 60, 0)
+                        : new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 0);
+                for (Mob ally : level.getEntitiesOfClass(Mob.class, entity.getBoundingBox().inflate(8.0D),
+                        mob -> mob != entity && mob.getPersistentData().contains(TAG_RUN))) {
+                    ally.addEffect(new MobEffectInstance(effect));
+                }
+            }
+        }
+    }
+
+    static void tickBossBars(ServerLevel level) {
+        Iterator<Map.Entry<UUID, ServerBossEvent>> bars = BOSS_BARS.entrySet().iterator();
+        while (bars.hasNext()) {
+            Map.Entry<UUID, ServerBossEvent> entry = bars.next();
+            ServerBossEvent bar = entry.getValue();
+            Entity entity = level.getEntity(entry.getKey());
+            if (!(entity instanceof LivingEntity boss) || !boss.isAlive()) {
+                if (entity == null && level.getServer().getTickCount() % 200 != 0) {
+                    continue;
+                }
+                bar.removeAllPlayers();
+                bars.remove();
+                continue;
+            }
+            bar.setProgress(Mth.clamp(boss.getHealth() / boss.getMaxHealth(), 0.0F, 1.0F));
+            for (ServerPlayer player : new ArrayList<>(bar.getPlayers())) {
+                if (player.level() != level || player.distanceToSqr(boss) > 48 * 48) {
+                    bar.removePlayer(player);
+                }
+            }
+            for (ServerPlayer player : level.players()) {
+                if (player.distanceToSqr(boss) <= 32 * 32 && !bar.getPlayers().contains(player)) {
+                    bar.addPlayer(player);
+                }
+            }
+        }
+    }
+
+    /** Spawns the boss of an objective room (called by the boss altar). */
+    @Nullable
+    public static Mob spawnBoss(ServerLevel level, BlockPos pos) {
+        RunLayout layout = ActiveLayouts.get(DungeonDimension.slotAt(pos));
+        if (layout == null) {
+            return null;
+        }
+        List<ExpeditionTheme.MobEntry> bosses = new ArrayList<>();
+        for (ExpeditionTheme.MobEntry entry : layout.theme().bosses()) {
+            if (entry.minTier() <= layout.params().tier() && BuiltInRegistries.ENTITY_TYPE.containsKey(entry.entity())) {
+                bosses.add(entry);
+            }
+        }
+        ExpeditionTheme.MobEntry entry = ExpeditionTheme.pick(bosses, ExpeditionTheme.MobEntry::weight,
+                level.getRandom());
+        if (entry == null) {
+            return null;
+        }
+        Mob boss = spawn(level, entry.entity(), pos.above(), ROLE_BOSS);
+        if (boss != null) {
+            ServerBossEvent bar = new ServerBossEvent(boss.getDisplayName(), BossEvent.BossBarColor.RED,
+                    BossEvent.BossBarOverlay.NOTCHED_10);
+            BOSS_BARS.put(boss.getUUID(), bar);
+        }
+        return boss;
+    }
+
+    /* ---------------------------------------------------------------- deaths */
+
+    @SubscribeEvent
+    public static void onDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof Mob mob) || !DungeonDimension.is(mob.level())
+                || !(mob.level() instanceof ServerLevel level) || !isElite(mob)) {
+            return;
+        }
+        RunLayout layout = ActiveLayouts.get(DungeonDimension.slotAt(mob.position()));
+        int runId = mob.getPersistentData().getInt(TAG_RUN);
+        List<ItemStack> contents = new ArrayList<>();
+        ItemStack[] shown = new ItemStack[ExpeditionCorpseEntity.SHOWN_SLOTS.length];
+        for (int i = 0; i < ExpeditionCorpseEntity.SHOWN_SLOTS.length; i++) {
+            ItemStack stack = mob.getItemBySlot(ExpeditionCorpseEntity.SHOWN_SLOTS[i]);
+            shown[i] = stack.copy();
+            if (!stack.isEmpty()) {
+                contents.add(stack.copy());
+            }
+            mob.setItemSlot(ExpeditionCorpseEntity.SHOWN_SLOTS[i], ItemStack.EMPTY);
+        }
+        if (layout != null) {
+            contents.addAll(rollLoot(level, layout.theme().eliteLoot(), mob, event.getSource()));
+        }
+        for (ItemStack stack : contents) {
+            LootMarks.mark(stack, runId);
+        }
+        ExpeditionCorpseEntity corpse = ExpeditionCorpseEntity.create(level, mob, shown, contents);
+        level.addFreshEntity(corpse);
+        ELITES.remove(mob.getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onDrops(LivingDropsEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (!isBoss(entity) || !(entity.level() instanceof ServerLevel level) || !DungeonDimension.is(level)) {
+            return;
+        }
+        RunLayout layout = ActiveLayouts.get(DungeonDimension.slotAt(entity.position()));
+        if (layout == null) {
+            return;
+        }
+        int runId = entity.getPersistentData().getInt(TAG_RUN);
+        for (ItemStack stack : rollLoot(level, layout.theme().bossLoot(), entity, event.getSource())) {
+            LootMarks.mark(stack, runId);
+            event.getDrops().add(new ItemEntity(level, entity.getX(), entity.getY() + 0.5D, entity.getZ(), stack));
+        }
+    }
+
+    private static List<ItemStack> rollLoot(ServerLevel level, ResourceLocation tableId, LivingEntity entity,
+            net.minecraft.world.damagesource.DamageSource source) {
+        LootTable table = level.getServer().reloadableRegistries()
+                .getLootTable(ResourceKey.create(Registries.LOOT_TABLE, tableId));
+        LootParams params = new LootParams.Builder(level)
+                .withParameter(LootContextParams.THIS_ENTITY, entity)
+                .withParameter(LootContextParams.ORIGIN, entity.position())
+                .withParameter(LootContextParams.DAMAGE_SOURCE, source)
+                .withOptionalParameter(LootContextParams.ATTACKING_ENTITY, source.getEntity())
+                .withOptionalParameter(LootContextParams.DIRECT_ATTACKING_ENTITY, source.getDirectEntity())
+                .create(LootContextParamSets.ENTITY);
+        return new ArrayList<>(table.getRandomItems(params));
+    }
+
+    @SubscribeEvent
+    public static void onLeaveLevel(EntityLeaveLevelEvent event) {
+        UUID id = event.getEntity().getUUID();
+        ServerBossEvent bar = BOSS_BARS.get(id);
+        if (bar != null && !event.getEntity().isAlive()) {
+            bar.removeAllPlayers();
+            BOSS_BARS.remove(id);
+        }
+    }
+
+    /* ---------------------------------------------------------------- roaming and waves */
+
+    /** Roaming mobs: keeps a growing number of mobs around each player inside. Called every 20 ticks. */
+    static void tickRoaming(ServerLevel level, DungeonRun run, long now) {
+        RunLayout layout = ActiveLayouts.get(run.slot());
+        if (layout == null) {
+            return;
+        }
+        RunParams params = run.params();
+        long interval = Math.max(20L, (long) (params.get(RunParams.ROAMING_INTERVAL_SECONDS) * 20.0D));
+        Long last = LAST_ROAMING_SPAWN.get(run.id());
+        if (last != null && now - last < interval) {
+            return;
+        }
+        LAST_ROAMING_SPAWN.put(run.id(), now);
+        double minutes = (now - run.startTick()) / 1200.0D;
+        int target = Math.min(params.getInt(RunParams.ROAMING_MAX),
+                Mth.floor(params.get(RunParams.ROAMING_START) + params.get(RunParams.ROAMING_PER_MINUTE) * minutes));
+        for (RunMember member : run.members()) {
+            ServerPlayer player = member.isInside() ? level.getServer().getPlayerList().getPlayer(member.playerId())
+                    : null;
+            if (player == null || player.level() != level || player.isDeadOrDying() || player.isSpectator()) {
+                continue;
+            }
+            int around = level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(32.0D),
+                    mob -> ROLE_ROAMING.equals(mob.getPersistentData().getString(TAG_ROLE))).size();
+            if (around < target) {
+                spawnNear(level, layout, player, 10, 24, ROLE_ROAMING);
+            }
+        }
+    }
+
+    /** A trapped container releases mobs around the player who opened it. */
+    public static void spawnTrapMobs(ServerLevel level, BlockPos pos, ServerPlayer player, int count) {
+        RunLayout layout = ActiveLayouts.get(DungeonDimension.slotAt(pos));
+        if (layout == null) {
+            return;
+        }
+        for (int i = 0; i < count; i++) {
+            spawnNear(level, layout, player, 3, 7, ROLE_WAVE);
+        }
+    }
+
+    /** Mobs come for players extracting (D7): a wave when the channel starts and another halfway. */
     static void onChannelTick(ServerPlayer player, DungeonRun run, int progress) {
+        int total = run.params().extractionChannelTicks();
+        if (progress != 1 && progress != total / 2) {
+            return;
+        }
+        RunLayout layout = ActiveLayouts.get(run.slot());
+        if (layout == null) {
+            return;
+        }
+        int count = run.params().getInt(RunParams.EXTRACTION_WAVE_MOBS);
+        for (int i = 0; i < count; i++) {
+            spawnNear(player.serverLevel(), layout, player, 6, 12, ROLE_WAVE);
+        }
+    }
+
+    private static void spawnNear(ServerLevel level, RunLayout layout, ServerPlayer player, int minDistance,
+            int maxDistance, String role) {
+        RandomSource random = level.getRandom();
+        for (int attempt = 0; attempt < 16; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2.0D;
+            int distance = minDistance + random.nextInt(Math.max(1, maxDistance - minDistance));
+            BlockPos column = player.blockPosition().offset(Mth.floor(Math.cos(angle) * distance), 0,
+                    Mth.floor(Math.sin(angle) * distance));
+            BlockPos pos = findFloor(level, column, 4);
+            if (pos == null) {
+                continue;
+            }
+            int ring = layout.ringAt(pos);
+            if (ring <= 0 || isNearPlayer(level, pos, minDistance - 2)) {
+                continue;
+            }
+            List<ExpeditionTheme.MobEntry> mobs = MarkerContent.mobsFor(layout, ring);
+            ExpeditionTheme.MobEntry entry = ExpeditionTheme.pick(mobs, ExpeditionTheme.MobEntry::weight, random);
+            if (entry != null && spawn(level, entry.entity(), pos, role) != null) {
+                return;
+            }
+        }
+    }
+
+    @Nullable
+    private static BlockPos findFloor(ServerLevel level, BlockPos column, int range) {
+        if (!level.isLoaded(column)) {
+            return null;
+        }
+        for (int dy = range; dy >= -range; dy--) {
+            BlockPos pos = column.above(dy);
+            if (level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)
+                    && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+                    && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
+                    && level.getFluidState(pos).isEmpty()) {
+                return pos;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isNearPlayer(ServerLevel level, BlockPos pos, int distance) {
+        return !level.getEntitiesOfClass(Player.class, new AABB(pos).inflate(distance)).isEmpty();
+    }
+
+    @Nullable
+    private static Mob spawn(ServerLevel level, ResourceLocation typeId, BlockPos pos, String role) {
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(typeId);
+        Entity entity = type.create(level);
+        if (!(entity instanceof Mob mob)) {
+            if (entity != null) {
+                entity.discard();
+            }
+            return null;
+        }
+        mob.moveTo(Vec3.atBottomCenterOf(pos), level.getRandom().nextFloat() * 360.0F, 0.0F);
+        mob.getPersistentData().putString(TAG_ROLE, role);
+        EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
+        level.addFreshEntityWithPassengers(mob);
+        return mob;
+    }
+
+    static void clear() {
+        for (ServerBossEvent bar : BOSS_BARS.values()) {
+            bar.removeAllPlayers();
+        }
+        BOSS_BARS.clear();
+        ELITES.clear();
+        LAST_ROAMING_SPAWN.clear();
+    }
+
+    static void forgetRun(int runId) {
+        LAST_ROAMING_SPAWN.remove(runId);
     }
 }

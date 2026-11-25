@@ -1,4 +1,7 @@
 {
   "replace": false,
-  "values": []
+  "values": [
+    "minecraft:deepslate_emerald_ore",
+    "minecraft:deepslate_diamond_ore"
+  ]
 }
