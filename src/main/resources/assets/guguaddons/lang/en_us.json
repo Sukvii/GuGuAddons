@@ -319,5 +319,6 @@
   "expedition_modifier.guguaddons.pricey_bailout": "Pricey Bail-out",
   "expedition_modifier.guguaddons.pricey_bailout.desc": "Paid extraction costs twice as much.",
   "expedition_modifier.guguaddons.slow_search": "Slow Search",
-  "expedition_modifier.guguaddons.slow_search.desc": "Revealing items takes 50% longer."
+  "expedition_modifier.guguaddons.slow_search.desc": "Revealing items takes 50% longer.",
+  "stat.guguaddons.expedition_valuables_sold": "Expedition Valuables Sold"
 }

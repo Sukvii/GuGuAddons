@@ -192,7 +192,7 @@ public final class LayoutGenerator {
             }
         }
 
-        List<BlockState> ores = pickOres(theme, params.getInt(RunParams.ORE_TYPES), random);
+        List<BlockState> ores = pickOres(theme, params.getInt(RunParams.ORE_TYPES), params.tier(), random);
         GuGuAddons.LOGGER.info("Expedition run {}: {} rooms, {} tunnels, radius {}, extraction points {}", runId,
                 cells.size(), edges.size(), radius, extractionPoints.stream()
                         .map(point -> point.condition() + "@" + point.pos().toShortString()).toList());
@@ -354,8 +354,13 @@ public final class LayoutGenerator {
         return ExpeditionTheme.pick(matching, ExpeditionTheme.RoomEntry::weight, random);
     }
 
-    private static List<BlockState> pickOres(ExpeditionTheme theme, int count, RandomSource random) {
-        List<ExpeditionTheme.Weighted> pool = new ArrayList<>(theme.ores());
+    private static List<BlockState> pickOres(ExpeditionTheme theme, int count, int tier, RandomSource random) {
+        List<ExpeditionTheme.Weighted> pool = new ArrayList<>();
+        for (ExpeditionTheme.Weighted ore : theme.ores()) {
+            if (ore.minTier() <= tier) {
+                pool.add(ore);
+            }
+        }
         List<BlockState> ores = new ArrayList<>();
         while (ores.size() < count && !pool.isEmpty()) {
             ExpeditionTheme.Weighted picked = ExpeditionTheme.pick(pool, ExpeditionTheme.Weighted::weight, random);

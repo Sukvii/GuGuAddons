@@ -15,6 +15,7 @@ import com.gugucraft.guguaddons.dungeon.data.ExpeditionTheme;
 import com.gugucraft.guguaddons.dungeon.gen.ActiveLayouts;
 import com.gugucraft.guguaddons.dungeon.gen.MarkerContent;
 import com.gugucraft.guguaddons.dungeon.gen.RunLayout;
+import com.gugucraft.guguaddons.dungeon.loot.ExpeditionLoot;
 import com.gugucraft.guguaddons.dungeon.loot.LootMarks;
 import com.gugucraft.guguaddons.entity.ExpeditionCorpseEntity;
 
@@ -394,7 +395,8 @@ public final class DungeonMobs {
             mob.setItemSlot(ExpeditionCorpseEntity.SHOWN_SLOTS[i], ItemStack.EMPTY);
         }
         if (layout != null) {
-            contents.addAll(rollLoot(level, layout.theme().eliteLoot(), mob, event.getSource()));
+            contents.addAll(rollLoot(level, ExpeditionLoot.tiered(layout.theme().eliteLoot(), layout.params().tier()),
+                    mob, event.getSource()));
         }
         for (ItemStack stack : contents) {
             LootMarks.mark(stack, runId);
@@ -415,7 +417,8 @@ public final class DungeonMobs {
             return;
         }
         int runId = entity.getPersistentData().getInt(TAG_RUN);
-        for (ItemStack stack : rollLoot(level, layout.theme().bossLoot(), entity, event.getSource())) {
+        ResourceLocation table = ExpeditionLoot.tiered(layout.theme().bossLoot(), layout.params().tier());
+        for (ItemStack stack : rollLoot(level, table, entity, event.getSource())) {
             LootMarks.mark(stack, runId);
             event.getDrops().add(new ItemEntity(level, entity.getX(), entity.getY() + 0.5D, entity.getZ(), stack));
         }

@@ -21,6 +21,8 @@ public final class ModStats {
     public static final DeferredHolder<ResourceLocation, ResourceLocation> DUNGEON_EXTRACTIONS = register("expedition_extractions");
     public static final DeferredHolder<ResourceLocation, ResourceLocation> DUNGEON_DEATHS = register("expedition_deaths");
     public static final DeferredHolder<ResourceLocation, ResourceLocation> DUNGEON_TIMEOUTS = register("expedition_timeouts");
+    /** Awarded by the pack's loot buyer script, for the quest chapter. */
+    public static final DeferredHolder<ResourceLocation, ResourceLocation> DUNGEON_VALUABLES_SOLD = register("expedition_valuables_sold");
 
     private ModStats() {
     }

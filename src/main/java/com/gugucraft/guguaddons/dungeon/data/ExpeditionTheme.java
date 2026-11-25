@@ -66,7 +66,8 @@ public record ExpeditionTheme(
         }
     }
 
-    public record Weighted(ResourceLocation id, int weight) {
+    /** A weighted choice available from voucher tier {@code minTier}. */
+    public record Weighted(ResourceLocation id, int weight, int minTier) {
     }
 
     /**

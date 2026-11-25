@@ -319,5 +319,6 @@
   "expedition_modifier.guguaddons.pricey_bailout": "付费撤离更贵",
   "expedition_modifier.guguaddons.pricey_bailout.desc": "付费撤离价格翻倍。",
   "expedition_modifier.guguaddons.slow_search": "揭示更慢",
-  "expedition_modifier.guguaddons.slow_search.desc": "搜索揭示时间延长 50%。"
+  "expedition_modifier.guguaddons.slow_search.desc": "搜索揭示时间延长 50%。",
+  "stat.guguaddons.expedition_valuables_sold": "出售副本贵重品次数"
 }

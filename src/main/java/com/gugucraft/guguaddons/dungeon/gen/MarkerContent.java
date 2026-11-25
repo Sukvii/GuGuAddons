@@ -10,6 +10,7 @@ import com.gugucraft.guguaddons.block.custom.expedition.MarkerBlock;
 import com.gugucraft.guguaddons.dungeon.ExtractionPoint;
 import com.gugucraft.guguaddons.dungeon.RunParams;
 import com.gugucraft.guguaddons.dungeon.data.ExpeditionTheme;
+import com.gugucraft.guguaddons.dungeon.loot.ExpeditionLoot;
 import com.gugucraft.guguaddons.registry.ModBlocks;
 
 import net.minecraft.core.BlockPos;
@@ -96,7 +97,7 @@ public final class MarkerContent {
         config.put("spawn_potentials", potentials);
         ListTag rewards = new ListTag();
         CompoundTag reward = new CompoundTag();
-        reward.putString("data", theme.spawnerReward().toString());
+        reward.putString("data", ExpeditionLoot.tiered(theme.spawnerReward(), layout.params().tier()).toString());
         reward.putInt("weight", 1);
         rewards.add(reward);
         config.put("loot_tables_to_eject", rewards);
@@ -117,7 +118,7 @@ public final class MarkerContent {
         key.putString("id", theme.vaultKey().toString());
         key.putInt("count", 1);
         CompoundTag config = new CompoundTag();
-        config.putString("loot_table", theme.vaultLoot().toString());
+        config.putString("loot_table", ExpeditionLoot.tiered(theme.vaultLoot(), layout.params().tier()).toString());
         config.put("key_item", key);
         config.putDouble("activation_range", 4.0D);
         config.putDouble("deactivation_range", 4.5D);

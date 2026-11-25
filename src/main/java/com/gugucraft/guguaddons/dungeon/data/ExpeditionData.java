@@ -201,7 +201,7 @@ public final class ExpeditionData {
         for (JsonElement element : GsonHelper.getAsJsonArray(json, key, new JsonArray())) {
             JsonObject entry = element.isJsonObject() ? element.getAsJsonObject() : wrap("id", element);
             result.add(new ExpeditionTheme.Weighted(ResourceLocation.parse(GsonHelper.getAsString(entry, "id")),
-                    GsonHelper.getAsInt(entry, "weight", 1)));
+                    GsonHelper.getAsInt(entry, "weight", 1), GsonHelper.getAsInt(entry, "min_tier", 1)));
         }
         return List.copyOf(result);
     }
