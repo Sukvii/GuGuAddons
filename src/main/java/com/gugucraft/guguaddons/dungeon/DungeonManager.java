@@ -173,7 +173,7 @@ public final class DungeonManager {
                 continue;
             }
             if (level != null) {
-                if (now % 20L == 0L && DungeonExtraction.tickPoints(level, run, now)) {
+                if (now % 5L == 0L && DungeonExtraction.tickPoints(level, run, now)) {
                     broadcastState(server, run);
                 }
                 tickMembers(server, data, level, run, now);

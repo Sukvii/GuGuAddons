@@ -1,0 +1,270 @@
+{
+  "textures": {
+    "particle": "guguaddons:block/extraction_switch_box",
+    "box": "guguaddons:block/extraction_switch_box"
+  },
+  "elements": [
+    {
+      "name": "housing",
+      "from": [
+        3,
+        2,
+        13
+      ],
+      "to": [
+        13,
+        14,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            10,
+            12
+          ],
+          "texture": "#box"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            10,
+            12
+          ],
+          "texture": "#box"
+        },
+        "west": {
+          "uv": [
+            10,
+            0,
+            13,
+            12
+          ],
+          "texture": "#box"
+        },
+        "east": {
+          "uv": [
+            10,
+            0,
+            13,
+            12
+          ],
+          "texture": "#box"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            10,
+            3
+          ],
+          "texture": "#box"
+        },
+        "down": {
+          "uv": [
+            0,
+            9,
+            10,
+            12
+          ],
+          "texture": "#box"
+        }
+      }
+    },
+    {
+      "name": "status_led",
+      "from": [
+        7,
+        11,
+        12
+      ],
+      "to": [
+        9,
+        13,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            14,
+            8,
+            16,
+            10
+          ],
+          "texture": "#box"
+        },
+        "west": {
+          "uv": [
+            14,
+            8,
+            16,
+            10
+          ],
+          "texture": "#box"
+        },
+        "east": {
+          "uv": [
+            14,
+            8,
+            16,
+            10
+          ],
+          "texture": "#box"
+        },
+        "up": {
+          "uv": [
+            14,
+            8,
+            16,
+            10
+          ],
+          "texture": "#box"
+        },
+        "down": {
+          "uv": [
+            14,
+            8,
+            16,
+            10
+          ],
+          "texture": "#box"
+        }
+      }
+    },
+    {
+      "name": "lever_arms",
+      "from": [
+        6,
+        5,
+        10
+      ],
+      "to": [
+        10,
+        8,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            2,
+            14,
+            5
+          ],
+          "texture": "#box"
+        },
+        "west": {
+          "uv": [
+            10,
+            2,
+            13,
+            5
+          ],
+          "texture": "#box"
+        },
+        "east": {
+          "uv": [
+            10,
+            2,
+            13,
+            5
+          ],
+          "texture": "#box"
+        },
+        "up": {
+          "uv": [
+            10,
+            2,
+            14,
+            5
+          ],
+          "texture": "#box"
+        },
+        "down": {
+          "uv": [
+            10,
+            5,
+            14,
+            8
+          ],
+          "texture": "#box"
+        }
+      }
+    },
+    {
+      "name": "red_grip",
+      "from": [
+        4,
+        3,
+        9
+      ],
+      "to": [
+        12,
+        5,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            14,
+            0,
+            16,
+            6
+          ],
+          "rotation": 90,
+          "texture": "#box"
+        },
+        "south": {
+          "uv": [
+            14,
+            0,
+            16,
+            6
+          ],
+          "rotation": 90,
+          "texture": "#box"
+        },
+        "west": {
+          "uv": [
+            14,
+            0,
+            16,
+            2
+          ],
+          "texture": "#box"
+        },
+        "east": {
+          "uv": [
+            14,
+            4,
+            16,
+            6
+          ],
+          "texture": "#box"
+        },
+        "up": {
+          "uv": [
+            14,
+            1,
+            16,
+            5
+          ],
+          "rotation": 90,
+          "texture": "#box"
+        },
+        "down": {
+          "uv": [
+            14,
+            5,
+            16,
+            8
+          ],
+          "rotation": 90,
+          "texture": "#box"
+        }
+      }
+    }
+  ]
+}

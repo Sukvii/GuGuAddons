@@ -1,8 +1,9 @@
 {
-    "parent": "minecraft:block/orientable",
-    "textures": {
-        "top": "create:block/brass_casing",
-        "side": "create:block/brass_casing",
-        "front": "minecraft:block/observer_front"
-    }
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "top": "guguaddons:block/paid_extraction_terminal_top",
+    "bottom": "guguaddons:block/paid_extraction_terminal_bottom",
+    "side": "guguaddons:block/paid_extraction_terminal_side",
+    "front": "guguaddons:block/paid_extraction_terminal_front"
+  }
 }

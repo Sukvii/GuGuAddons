@@ -1,7 +1,34 @@
 {
     "variants": {
-        "": {
+        "facing=north,open=false": {
             "model": "guguaddons:block/expedition_crate_valuables"
+        },
+        "facing=north,open=true": {
+            "model": "guguaddons:block/expedition_crate_valuables_open"
+        },
+        "facing=east,open=false": {
+            "model": "guguaddons:block/expedition_crate_valuables",
+            "y": 90
+        },
+        "facing=east,open=true": {
+            "model": "guguaddons:block/expedition_crate_valuables_open",
+            "y": 90
+        },
+        "facing=south,open=false": {
+            "model": "guguaddons:block/expedition_crate_valuables",
+            "y": 180
+        },
+        "facing=south,open=true": {
+            "model": "guguaddons:block/expedition_crate_valuables_open",
+            "y": 180
+        },
+        "facing=west,open=false": {
+            "model": "guguaddons:block/expedition_crate_valuables",
+            "y": 270
+        },
+        "facing=west,open=true": {
+            "model": "guguaddons:block/expedition_crate_valuables_open",
+            "y": 270
         }
     }
 }

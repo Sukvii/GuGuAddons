@@ -1,0 +1,9 @@
+{
+    "parent": "minecraft:block/orientable_with_bottom",
+    "textures": {
+        "top": "guguaddons:block/expedition_crate_supply_top_open",
+        "bottom": "guguaddons:block/expedition_crate_supply_bottom",
+        "side": "guguaddons:block/expedition_crate_supply_side",
+        "front": "guguaddons:block/expedition_crate_supply_front_open"
+    }
+}

@@ -1,41 +1,33 @@
 {
     "variants": {
         "facing=north,powered=false": {
-            "model": "minecraft:block/lever",
-            "x": 90
+            "model": "guguaddons:block/extraction_switch_off"
         },
         "facing=north,powered=true": {
-            "model": "minecraft:block/lever_on",
-            "x": 90
+            "model": "guguaddons:block/extraction_switch_on"
         },
         "facing=east,powered=false": {
-            "model": "minecraft:block/lever",
-            "x": 90,
+            "model": "guguaddons:block/extraction_switch_off",
             "y": 90
         },
         "facing=east,powered=true": {
-            "model": "minecraft:block/lever_on",
-            "x": 90,
+            "model": "guguaddons:block/extraction_switch_on",
             "y": 90
         },
         "facing=south,powered=false": {
-            "model": "minecraft:block/lever",
-            "x": 90,
+            "model": "guguaddons:block/extraction_switch_off",
             "y": 180
         },
         "facing=south,powered=true": {
-            "model": "minecraft:block/lever_on",
-            "x": 90,
+            "model": "guguaddons:block/extraction_switch_on",
             "y": 180
         },
         "facing=west,powered=false": {
-            "model": "minecraft:block/lever",
-            "x": 90,
+            "model": "guguaddons:block/extraction_switch_off",
             "y": 270
         },
         "facing=west,powered=true": {
-            "model": "minecraft:block/lever_on",
-            "x": 90,
+            "model": "guguaddons:block/extraction_switch_on",
             "y": 270
         }
     }

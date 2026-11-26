@@ -40,7 +40,10 @@ public final class DungeonExtraction {
 
     /* ---------------------------------------------------------------- per tick */
 
-    /** Updates open states of timed points; returns true if any changed (HUDs are resent). */
+    /**
+     * Updates the point blocks: open state of timed points and the extracting look while someone channels on them.
+     * Returns true if any open state changed (HUDs are resent).
+     */
     static boolean tickPoints(ServerLevel level, DungeonRun run, long now) {
         boolean changed = false;
         long runTicks = now - run.startTick();
@@ -51,12 +54,30 @@ public final class DungeonExtraction {
                 continue;
             }
             BlockState state = level.getBlockState(pos);
-            if (state.is(ModBlocks.EXTRACTION_POINT.get()) && state.getValue(ExtractionPointBlock.OPEN) != open) {
-                level.setBlock(pos, state.setValue(ExtractionPointBlock.OPEN, open), Block.UPDATE_CLIENTS);
-                changed = true;
+            if (!state.is(ModBlocks.EXTRACTION_POINT.get())) {
+                continue;
+            }
+            boolean extracting = open && isChannelledOn(level, run, point);
+            if (state.getValue(ExtractionPointBlock.OPEN) != open
+                    || state.getValue(ExtractionPointBlock.EXTRACTING) != extracting) {
+                changed |= state.getValue(ExtractionPointBlock.OPEN) != open;
+                level.setBlock(pos, state.setValue(ExtractionPointBlock.OPEN, open)
+                        .setValue(ExtractionPointBlock.EXTRACTING, extracting), Block.UPDATE_CLIENTS);
             }
         }
         return changed;
+    }
+
+    private static boolean isChannelledOn(ServerLevel level, DungeonRun run, ExtractionPoint point) {
+        double radius = run.params().extractionRadius();
+        for (UUID id : run.channelTicks().keySet()) {
+            ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
+            if (player != null && player.level() == level
+                    && point.contains(player.getX(), player.getY(), player.getZ(), radius)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static void showPoints(ServerLevel level, DungeonRun run, long now) {

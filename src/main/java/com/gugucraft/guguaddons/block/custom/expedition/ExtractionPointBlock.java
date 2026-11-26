@@ -21,15 +21,17 @@ import net.minecraft.world.phys.BlockHitResult;
  */
 public class ExtractionPointBlock extends Block {
     public static final BooleanProperty OPEN = BooleanProperty.create("open");
+    /** On while someone is channelling extraction on this point. */
+    public static final BooleanProperty EXTRACTING = BooleanProperty.create("extracting");
 
     public ExtractionPointBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(OPEN, false));
+        registerDefaultState(stateDefinition.any().setValue(OPEN, false).setValue(EXTRACTING, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(OPEN);
+        builder.add(OPEN, EXTRACTING);
     }
 
     @Override

@@ -1,8 +1,9 @@
 {
-    "parent": "minecraft:block/cube_bottom_top",
-    "textures": {
-        "top": "minecraft:block/smithing_table_top",
-        "bottom": "minecraft:block/smithing_table_bottom",
-        "side": "minecraft:block/smithing_table_side"
-    }
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "top": "guguaddons:block/permit_workbench_top",
+    "bottom": "guguaddons:block/permit_workbench_bottom",
+    "side": "guguaddons:block/permit_workbench_side",
+    "front": "guguaddons:block/permit_workbench_front"
+  }
 }

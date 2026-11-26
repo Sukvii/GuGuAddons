@@ -3,6 +3,7 @@ package com.gugucraft.guguaddons.client.screen;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.gugucraft.guguaddons.GuGuAddons;
 import com.gugucraft.guguaddons.dungeon.permit.ExpeditionModifier;
 import com.gugucraft.guguaddons.dungeon.permit.ExpeditionModifiers;
 import com.gugucraft.guguaddons.dungeon.permit.PermitNetwork;
@@ -17,7 +18,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -29,6 +29,24 @@ public class PermitWorkbenchScreen extends AbstractContainerScreen<PermitWorkben
     private static final int LIST_W = 162;
     private static final int ROW_H = 13;
     private static final int ROWS = 8;
+    private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(GuGuAddons.MODID,
+            "textures/gui/permit_workbench.png");
+    /** Sprites to the right of / below the panel in the background texture. */
+    private static final int BUTTON_U = 212;
+    private static final int BUTTON_HOVER_U = 224;
+    private static final int BUTTON_DISABLED_U = 236;
+    private static final int PIP_U = 212;
+    private static final int PIP_V = 14;
+    private static final int PIP_FREE = 0;
+    private static final int PIP_USED = 1;
+    private static final int PIP_OVER = 2;
+    private static final int PIP_EMPTY = 3;
+    private static final int PIPS = 8;
+    private static final int PIP_X = 120;
+    private static final int PIP_Y = 128;
+    private static final int ROW_ON_V = 226;
+    private static final int ROW_DRAWBACK_V = 240;
+    private static final int TITLE_COLOR = 0xFFFFF0C8;
 
     private int scroll;
 
@@ -36,8 +54,12 @@ public class PermitWorkbenchScreen extends AbstractContainerScreen<PermitWorkben
         super(menu, inventory, title);
         imageWidth = 210;
         imageHeight = 222;
-        inventoryLabelX = 35;
-        inventoryLabelY = 129;
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        // No inventory label: the capacity row sits right above the player inventory.
+        graphics.drawString(font, title, titleLabelX, titleLabelY, TITLE_COLOR, false);
     }
 
     private List<ExpeditionModifier.Summary> rows() {
@@ -72,33 +94,27 @@ public class PermitWorkbenchScreen extends AbstractContainerScreen<PermitWorkben
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         int x = leftPos;
         int y = topPos;
-        graphics.fill(x, y, x + imageWidth, y + imageHeight, 0xFF8B7B63);
-        graphics.fill(x + 2, y + 2, x + imageWidth - 2, y + imageHeight - 2, 0xFFC6B694);
-        graphics.fill(x + LIST_X - 1, y + LIST_Y - 1, x + LIST_X + LIST_W + 1, y + LIST_Y + ROWS * ROW_H + 1,
-                0xFF3A3328);
-        for (Slot slot : menu.slots) {
-            graphics.fill(x + slot.x - 1, y + slot.y - 1, x + slot.x + 17, y + slot.y + 17, 0xFF5C5347);
-            graphics.fill(x + slot.x, y + slot.y, x + slot.x + 16, y + slot.y + 16, 0xFF8F8574);
-        }
+        graphics.blit(BACKGROUND, x, y, 0, 0, imageWidth, imageHeight);
 
         List<ExpeditionModifier.Summary> rows = rows();
         List<ResourceLocation> applied = menu.applied();
         int tier = menu.tier();
-        int free = tier > 0 ? ExpeditionModifiers.freeCapacityFromSummaries(ExpeditionModifiers.baseCapacity(tier),
-                applied) : 0;
+        int base = tier > 0 ? ExpeditionModifiers.baseCapacity(tier) : 0;
+        int free = tier > 0 ? ExpeditionModifiers.freeCapacityFromSummaries(base, applied) : 0;
         scroll = Mth.clamp(scroll, 0, Math.max(0, rows.size() - ROWS));
         for (int i = 0; i < ROWS && i + scroll < rows.size(); i++) {
             ExpeditionModifier.Summary row = rows.get(i + scroll);
             int ry = y + LIST_Y + i * ROW_H;
             boolean on = applied.contains(row.id());
             if (on) {
-                graphics.fill(x + LIST_X, ry, x + LIST_X + LIST_W, ry + ROW_H - 1, 0xFF4E6B3A);
+                graphics.blit(BACKGROUND, x + LIST_X, ry, 0, row.cost() > 0 ? ROW_ON_V : ROW_DRAWBACK_V, LIST_W,
+                        ROW_H - 1);
             }
             if (row.cost() > 0 && row.hasMaterial()) {
                 ItemStack icon = new ItemStack(BuiltInRegistries.ITEM.get(row.material()));
                 graphics.pose().pushPose();
-                graphics.pose().translate(x + LIST_X + 1, ry + 1, 0);
-                graphics.pose().scale(0.68F, 0.68F, 1.0F);
+                graphics.pose().translate(x + LIST_X + 2, ry + 1, 0);
+                graphics.pose().scale(0.625F, 0.625F, 1.0F);
                 graphics.renderItem(icon, 0, 0);
                 graphics.pose().popPose();
             }
@@ -110,15 +126,43 @@ public class PermitWorkbenchScreen extends AbstractContainerScreen<PermitWorkben
             graphics.drawString(font, cost, x + LIST_X + LIST_W - 32, ry + 2, 0xFFE0D8C0, false);
             boolean enabled = on || canAdd(row, tier, free);
             int bx = x + LIST_X + LIST_W - 12;
-            graphics.fill(bx, ry + 1, bx + 10, ry + 11, enabled ? 0xFF6E6350 : 0xFF403A30);
+            boolean hover = enabled && mouseX >= bx && mouseX < bx + 10 && mouseY >= ry + 1 && mouseY < ry + 11;
+            int u = !enabled ? BUTTON_DISABLED_U : hover ? BUTTON_HOVER_U : BUTTON_U;
+            graphics.blit(BACKGROUND, bx, ry + 1, u, 0, 10, 10);
             graphics.drawCenteredString(font, on ? "-" : "+", bx + 5, ry + 2, enabled ? 0xFFFFFFFF : 0xFF777777);
         }
-        Component capacity = tier > 0
-                ? Component.translatable("screen.guguaddons.permit_workbench.capacity", free,
-                        ExpeditionModifiers.baseCapacity(tier))
-                : Component.translatable("screen.guguaddons.permit_workbench.insert");
-        graphics.drawString(font, capacity, x + LIST_X, y + LIST_Y + ROWS * ROW_H + 4, free < 0 ? 0xFFAA2222
-                : 0xFF3A3328, false);
+        if (tier <= 0) {
+            Component hint = Component.translatable("screen.guguaddons.permit_workbench.insert");
+            int hintY = y + LIST_Y + (ROWS * ROW_H - 9 * 2) / 2;
+            for (var line : font.split(hint, LIST_W - 8)) {
+                graphics.drawString(font, line, x + LIST_X + (LIST_W - font.width(line)) / 2, hintY, 0xFF9AA3B8,
+                        false);
+                hintY += 10;
+            }
+            return;
+        }
+
+        Component capacity = Component.translatable("screen.guguaddons.permit_workbench.capacity", free,
+                base);
+        graphics.drawString(font, capacity, x + LIST_X, y + PIP_Y, free < 0 ? 0xFFAA2222 : 0xFF3A3328, false);
+        // Capacity lamps: used (red past the total), then free, then unlit.
+        int total = base + bonusCapacity(rows, applied);
+        int used = total - free;
+        for (int i = 0; i < PIPS; i++) {
+            int kind = i < used ? (i < total ? PIP_USED : PIP_OVER) : i < total ? PIP_FREE : PIP_EMPTY;
+            graphics.blit(BACKGROUND, x + PIP_X + i * 10, y + PIP_Y, PIP_U + kind * 10, PIP_V, 8, 7);
+        }
+    }
+
+    /** Capacity granted by applied drawbacks (negative cost). */
+    private static int bonusCapacity(List<ExpeditionModifier.Summary> rows, List<ResourceLocation> applied) {
+        int bonus = 0;
+        for (ExpeditionModifier.Summary row : rows) {
+            if (row.cost() < 0 && applied.contains(row.id())) {
+                bonus -= row.cost();
+            }
+        }
+        return bonus;
     }
 
     private boolean canAdd(ExpeditionModifier.Summary row, int tier, int free) {

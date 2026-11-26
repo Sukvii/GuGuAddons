@@ -4,14 +4,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.gugucraft.guguaddons.block.custom.expedition.ContainerMarkerBlock;
+import com.gugucraft.guguaddons.block.custom.expedition.ExpeditionCrateBlock;
 import com.gugucraft.guguaddons.block.entity.ExpeditionCrateBlockEntity;
 import com.gugucraft.guguaddons.dungeon.RunParams;
 import com.gugucraft.guguaddons.registry.ModBlocks;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 /** Container and boss markers (D10, D11). */
@@ -40,7 +45,33 @@ final class ExpeditionContainerPlacement {
         ResourceLocation loot = layout.theme().containerLootPrefix().withSuffix("/" + kind.getSerializedName());
         var nbt = ExpeditionCrateBlockEntity.settings(layout.runId(), params.tier(), loot,
                 (float) params.get(RunParams.REVEAL_TIME), random.nextLong(), trap);
-        return new StructureTemplate.StructureBlockInfo(info.pos(), crate(kind).defaultBlockState(), nbt);
+        BlockState state = crate(kind).defaultBlockState().setValue(ExpeditionCrateBlock.FACING,
+                templateFacing(piece, facingCenter(piece, info.pos(), random)));
+        return new StructureTemplate.StructureBlockInfo(info.pos(), state, nbt);
+    }
+
+    /** The horizontal direction from {@code pos} towards the middle of its room. */
+    private static Direction facingCenter(RunLayout.Piece piece, BlockPos pos, RandomSource random) {
+        BlockPos center = piece.box().getCenter();
+        int dx = center.getX() - pos.getX();
+        int dz = center.getZ() - pos.getZ();
+        if (dx == 0 && dz == 0) {
+            return Direction.Plane.HORIZONTAL.getRandomDirection(random);
+        }
+        if (Math.abs(dx) >= Math.abs(dz)) {
+            return dx > 0 ? Direction.EAST : Direction.WEST;
+        }
+        return dz > 0 ? Direction.SOUTH : Direction.NORTH;
+    }
+
+    /** Template placement rotates states after processing; undo that so {@code world} is the final facing. */
+    private static Direction templateFacing(RunLayout.Piece piece, Direction world) {
+        Rotation inverse = switch (piece.rotation()) {
+            case CLOCKWISE_90 -> Rotation.COUNTERCLOCKWISE_90;
+            case COUNTERCLOCKWISE_90 -> Rotation.CLOCKWISE_90;
+            default -> piece.rotation();
+        };
+        return inverse.rotate(world);
     }
 
     static StructureTemplate.StructureBlockInfo boss(RunLayout layout, RunLayout.Piece piece,

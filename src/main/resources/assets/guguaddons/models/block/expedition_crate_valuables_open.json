@@ -1,0 +1,9 @@
+{
+    "parent": "minecraft:block/orientable_with_bottom",
+    "textures": {
+        "top": "guguaddons:block/expedition_crate_valuables_top_open",
+        "bottom": "guguaddons:block/expedition_crate_valuables_bottom",
+        "side": "guguaddons:block/expedition_crate_valuables_side",
+        "front": "guguaddons:block/expedition_crate_valuables_front_open"
+    }
+}

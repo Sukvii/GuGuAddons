@@ -13,18 +13,35 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** Chest-style screen with search overlays: magnifier on the slot being searched, dimmed pending slots. */
+/**
+ * Search screen: unrevealed slots are shuttered, the slot being searched gets a frame, the animated magnifier and a
+ * progress line, revealed items sit on a rarity frame.
+ */
 public class ExpeditionCrateScreen extends AbstractContainerScreen<ExpeditionCrateMenu> {
-    private static final ResourceLocation BACKGROUND = ResourceLocation.withDefaultNamespace(
-            "textures/gui/container/generic_54.png");
-    private static final ResourceLocation MAGNIFIER = ResourceLocation.fromNamespaceAndPath(GuGuAddons.MODID,
-            "textures/gui/search_magnifier.png");
-    private static final int ROWS = 3;
+    private static final ResourceLocation BACKGROUND = texture("expedition_container");
+    private static final ResourceLocation MAGNIFIER = texture("search_magnifier_anim");
+    private static final int MAGNIFIER_FRAMES = 8;
+    private static final int MAGNIFIER_FRAME_TICKS = 2;
+    /** Sprites on the right of the background texture. */
+    private static final int SHUTTER_U = 180;
+    private static final int FRAME_U = 200;
+    private static final int TITLE_COLOR = 0xFFFFF0C8;
+    private static final ResourceLocation[] RARITY_FRAMES = new ResourceLocation[ExpeditionRarity.values().length];
+
+    static {
+        for (ExpeditionRarity rarity : ExpeditionRarity.values()) {
+            RARITY_FRAMES[rarity.ordinal()] = texture("rarity_" + rarity.getSerializedName());
+        }
+    }
 
     public ExpeditionCrateScreen(ExpeditionCrateMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        imageHeight = 114 + ROWS * 18;
+        imageHeight = 166;
         inventoryLabelY = imageHeight - 94;
+    }
+
+    private static ResourceLocation texture(String name) {
+        return ResourceLocation.fromNamespaceAndPath(GuGuAddons.MODID, "textures/gui/" + name + ".png");
     }
 
     @Override
@@ -34,36 +51,38 @@ public class ExpeditionCrateScreen extends AbstractContainerScreen<ExpeditionCra
     }
 
     @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        graphics.drawString(font, title, titleLabelX, titleLabelY, TITLE_COLOR, false);
+        graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x404040, false);
+    }
+
+    @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        int x = (width - imageWidth) / 2;
-        int y = (height - imageHeight) / 2;
-        graphics.blit(BACKGROUND, x, y, 0, 0, imageWidth, ROWS * 18 + 17);
-        graphics.blit(BACKGROUND, x, y + ROWS * 18 + 17, 0, 126, imageWidth, 96);
+        int x = leftPos;
+        int y = topPos;
+        graphics.blit(BACKGROUND, x, y, 0, 0, imageWidth, imageHeight);
 
         int searching = menu.searchingSlot();
         float time = (minecraft != null && minecraft.level != null ? minecraft.level.getGameTime() : 0) + partialTick;
+        int frame = Mth.floor(time / MAGNIFIER_FRAME_TICKS) % MAGNIFIER_FRAMES;
         for (int i = 0; i < 27; i++) {
             Slot slot = menu.slots.get(i);
             int sx = x + slot.x;
             int sy = y + slot.y;
             if (menu.isPending(i)) {
-                graphics.fill(sx, sy, sx + 16, sy + 16, 0xC0181818);
+                graphics.blit(BACKGROUND, sx, sy, SHUTTER_U, 0, 16, 16);
                 if (i == searching) {
-                    int bob = Mth.floor(Mth.sin(time * 0.35F) * 1.5F);
-                    int sway = Mth.floor(Mth.cos(time * 0.35F) * 1.5F);
-                    graphics.blit(MAGNIFIER, sx + sway, sy + bob, 0, 0, 16, 16, 16, 16);
+                    graphics.blit(BACKGROUND, sx - 1, sy - 1, FRAME_U, 0, 18, 18);
+                    graphics.blit(MAGNIFIER, sx, sy, 0, frame * 16, 16, 16, 16, 16 * MAGNIFIER_FRAMES);
                     int bar = Mth.floor(menu.searchProgress() * 16.0F);
-                    graphics.fill(sx, sy + 15, sx + 16, sy + 16, 0xFF303030);
-                    graphics.fill(sx, sy + 15, sx + bar, sy + 16, 0xFF55FF55);
+                    graphics.fill(sx, sy + 15, sx + 16, sy + 16, 0xFF141722);
+                    graphics.fill(sx, sy + 15, sx + bar, sy + 16, 0xFF64F0F7);
                 }
                 continue;
             }
             ItemStack stack = slot.getItem();
             if (!stack.isEmpty()) {
-                int color = ExpeditionRarity.of(stack).slotColor();
-                if (color != 0) {
-                    graphics.fill(sx, sy, sx + 16, sy + 16, color);
-                }
+                graphics.blit(RARITY_FRAMES[ExpeditionRarity.of(stack).ordinal()], sx, sy, 0, 0, 16, 16, 16, 16);
             }
         }
     }

@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import javax.annotation.Nullable;
 
+import com.gugucraft.guguaddons.block.custom.expedition.ExpeditionGateBlock;
 import com.gugucraft.guguaddons.config.Config;
 import com.gugucraft.guguaddons.item.ExpeditionPermitItem;
 
@@ -29,6 +30,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The countdown between using the entrance and the run starting. Team members standing near the entrance when it
@@ -82,6 +85,7 @@ public final class DungeonBoarding {
         if (existing != null) {
             if (existing.initiator.equals(player.getUUID())) {
                 BOARDINGS.remove(key);
+                updateGate(player.server, existing);
                 refund(player.server, existing);
                 for (ServerPlayer member : nearbyMembers(player.server, existing)) {
                     member.displayClientMessage(Component.translatable("message.guguaddons.expedition.boarding.cancelled")
@@ -122,6 +126,7 @@ public final class DungeonBoarding {
             return;
         }
         BOARDINGS.put(key, boarding);
+        updateGate(player.server, boarding);
         player.level().playSound(null, entrance, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 1.0F, 0.8F);
         announce(player.server, boarding);
     }
@@ -143,15 +148,40 @@ public final class DungeonBoarding {
             }
         }
         for (Boarding boarding : due) {
+            updateGate(server, boarding);
             finish(server, boarding);
         }
     }
 
     public static void clear(MinecraftServer server) {
-        for (Boarding boarding : BOARDINGS.values()) {
+        List<Boarding> boardings = new ArrayList<>(BOARDINGS.values());
+        BOARDINGS.clear();
+        for (Boarding boarding : boardings) {
+            updateGate(server, boarding);
             refund(server, boarding);
         }
-        BOARDINGS.clear();
+    }
+
+    /** Lights the entrance while any countdown started at it is running. */
+    private static void updateGate(MinecraftServer server, Boarding changed) {
+        ServerLevel level = server.getLevel(changed.dimension);
+        if (level == null || !level.isLoaded(changed.entrance)) {
+            return;
+        }
+        BlockState state = level.getBlockState(changed.entrance);
+        if (!state.hasProperty(ExpeditionGateBlock.ACTIVE)) {
+            return;
+        }
+        boolean active = false;
+        for (Boarding boarding : BOARDINGS.values()) {
+            if (boarding.dimension.equals(changed.dimension) && boarding.entrance.equals(changed.entrance)) {
+                active = true;
+                break;
+            }
+        }
+        if (state.getValue(ExpeditionGateBlock.ACTIVE) != active) {
+            level.setBlock(changed.entrance, state.setValue(ExpeditionGateBlock.ACTIVE, active), Block.UPDATE_ALL);
+        }
     }
 
     /** Gives the permit back to the initiator (or drops it at the entrance if they left). */

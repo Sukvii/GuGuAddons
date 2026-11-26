@@ -10,33 +10,33 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Item rarity for container searching (D11), from item tags {@code guguaddons:expedition_rarity/<rarity>};
- * untagged items are common. Rarer items take longer to reveal and get a coloured slot.
+ * untagged items are common. Rarer items take longer to reveal and sit on a coloured frame
+ * ({@code textures/gui/rarity_<name>.png}).
  */
 public enum ExpeditionRarity {
-    COMMON(0.6F, 0x00000000),
-    UNCOMMON(1.2F, 0x5055FF55),
-    RARE(2.4F, 0x505599FF),
-    EPIC(4.0F, 0x60AA55FF),
-    LEGENDARY(6.0F, 0x70FFAA00);
+    COMMON(0.6F),
+    UNCOMMON(1.2F),
+    RARE(2.4F),
+    EPIC(4.0F),
+    LEGENDARY(6.0F);
 
     private final float revealSeconds;
-    private final int slotColor;
+    private final String id;
     private final TagKey<Item> tag;
 
-    ExpeditionRarity(float revealSeconds, int slotColor) {
+    ExpeditionRarity(float revealSeconds) {
         this.revealSeconds = revealSeconds;
-        this.slotColor = slotColor;
+        this.id = name().toLowerCase(java.util.Locale.ROOT);
         this.tag = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(GuGuAddons.MODID,
-                "expedition_rarity/" + name().toLowerCase(java.util.Locale.ROOT)));
+                "expedition_rarity/" + id));
     }
 
     public float revealSeconds() {
         return revealSeconds;
     }
 
-    /** ARGB overlay for revealed slots (0 = none). */
-    public int slotColor() {
-        return slotColor;
+    public String getSerializedName() {
+        return id;
     }
 
     public static ExpeditionRarity of(ItemStack stack) {

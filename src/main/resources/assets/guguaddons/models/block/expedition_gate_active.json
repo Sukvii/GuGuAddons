@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "top": "guguaddons:block/expedition_gate_top_active",
+    "bottom": "guguaddons:block/expedition_gate_bottom",
+    "side": "guguaddons:block/expedition_gate_side",
+    "front": "guguaddons:block/expedition_gate_front_active"
+  }
+}

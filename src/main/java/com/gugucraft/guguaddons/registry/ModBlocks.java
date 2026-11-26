@@ -25,7 +25,9 @@ public class ModBlocks {
         public static final DeferredBlock<Block> EXPEDITION_GATE = BLOCKS.register("expedition_gate",
                         () -> new com.gugucraft.guguaddons.block.custom.expedition.ExpeditionGateBlock(BlockBehaviour.Properties
                                         .of().strength(5.0F, 1200.0F).requiresCorrectToolForDrops()
-                                        .sound(SoundType.DEEPSLATE_BRICKS).lightLevel(state -> 7)));
+                                        .sound(SoundType.DEEPSLATE_BRICKS).lightLevel(state -> state.getValue(
+                                                        com.gugucraft.guguaddons.block.custom.expedition.ExpeditionGateBlock.ACTIVE)
+                                                                        ? 12 : 7)));
 
         public static final DeferredBlock<Block> MARKER_CONTAINER = BLOCKS.register("marker_container",
                         () -> new com.gugucraft.guguaddons.block.custom.expedition.ContainerMarkerBlock(markerProperties()));
@@ -54,7 +56,7 @@ public class ModBlocks {
         public static final DeferredBlock<Block> PAID_EXTRACTION_TERMINAL = BLOCKS.register("paid_extraction_terminal",
                         () -> new com.gugucraft.guguaddons.block.custom.expedition.PaidExtractionTerminalBlock(
                                         BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()
-                                                        .sound(SoundType.METAL).noOcclusion().lightLevel(state -> 6)));
+                                                        .sound(SoundType.METAL).lightLevel(state -> 6)));
 
         public static final DeferredBlock<Block> EXPEDITION_CRATE_SUPPLY = registerCrate("expedition_crate_supply",
                         com.gugucraft.guguaddons.block.custom.expedition.ContainerMarkerBlock.Kind.SUPPLY, SoundType.WOOD);

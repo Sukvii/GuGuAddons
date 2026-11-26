@@ -38,6 +38,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -114,6 +115,10 @@ public class ExpeditionCrateBlockEntity extends BlockEntity implements Container
 
     private void generate(ServerPlayer player) {
         generated = true;
+        BlockState state = getBlockState();
+        if (level != null && state.hasProperty(ExpeditionCrateBlock.OPEN) && !state.getValue(ExpeditionCrateBlock.OPEN)) {
+            level.setBlock(worldPosition, state.setValue(ExpeditionCrateBlock.OPEN, true), Block.UPDATE_CLIENTS);
+        }
         if (!(level instanceof ServerLevel serverLevel) || lootTable == null) {
             setChanged();
             return;
