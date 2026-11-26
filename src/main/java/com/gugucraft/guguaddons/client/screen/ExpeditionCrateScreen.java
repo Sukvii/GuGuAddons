@@ -19,6 +19,10 @@ import net.minecraft.world.item.ItemStack;
  */
 public class ExpeditionCrateScreen extends AbstractContainerScreen<ExpeditionCrateMenu> {
     private static final ResourceLocation BACKGROUND = texture("expedition_container");
+    /**
+     * A plain 16x128 strip of 8 frames, stepped here. It must not get an animation .mcmeta: GeckoLib turns such
+     * textures into a single animated 16x16 frame, and the frame lookup below would then stretch one 2 px slice.
+     */
     private static final ResourceLocation MAGNIFIER = texture("search_magnifier_anim");
     private static final int MAGNIFIER_FRAMES = 8;
     private static final int MAGNIFIER_FRAME_TICKS = 2;
