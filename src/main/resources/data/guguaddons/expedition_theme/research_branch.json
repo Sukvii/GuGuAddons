@@ -3,7 +3,7 @@
   "tunnel_length": 47,
   "door_width": 5,
   "door_height": 5,
-  "door_y": 1,
+  "door_y": 22,
   "seal": "minecraft:polished_deepslate",
   "ore_filler": "minecraft:tuff",
   "start": [

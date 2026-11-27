@@ -147,7 +147,7 @@ public final class ExpeditionData {
                 GsonHelper.getAsInt(json, "tunnel_length", 47),
                 GsonHelper.getAsInt(json, "door_width", 5),
                 GsonHelper.getAsInt(json, "door_height", 5),
-                GsonHelper.getAsInt(json, "door_y", 1),
+                GsonHelper.getAsInt(json, "door_y", 22),
                 block(json, "seal", Blocks.POLISHED_DEEPSLATE),
                 block(json, "ore_filler", Blocks.TUFF),
                 rooms(json, "start"),

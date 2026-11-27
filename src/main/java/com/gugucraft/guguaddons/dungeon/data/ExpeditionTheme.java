@@ -19,7 +19,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * <p>Geometry: every room template has a {@code roomSize x roomSize} footprint; rooms sit on a grid and are joined
  * by tunnels of {@code tunnelLength}, built along +Z in the template and rotated as needed. Each room has a
  * doorway centred on every side ({@code doorWidth x doorHeight}, bottom at local y {@code doorY}); doorways
- * without a tunnel are sealed with {@code seal}.
+ * without a tunnel are sealed with {@code seal}. Tunnels have their floor at {@code doorY - 1}, level with the
+ * doorways, and players arrive at the centre of the start room at doorway height. Like VH, the research branch puts
+ * the doorways at mid-height so every room reaches both below and above its entrance.
  *
  * <p>Like VH's palettes, templates can be built with placeholder blocks that {@code palette} turns into the
  * theme's real blocks, and leave decor slots ({@code guguaddons:marker_decor}) that get a random piece of the

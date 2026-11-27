@@ -117,7 +117,7 @@ public final class LayoutGenerator {
         // 3. Pieces.
         List<RunLayout.Piece> pieces = new ArrayList<>();
         List<ExtractionPoint> extractionPoints = new ArrayList<>();
-        BlockPos spawn = base.offset(center, 1, center);
+        BlockPos spawn = base.offset(center, theme.doorY(), center);
         double conditionalChance = params.get(RunParams.CONDITIONAL_EXTRACTION_CHANCE);
         int timedCycle = Math.max(20, Mth.floor(params.get(RunParams.TIMED_CYCLE_SECONDS) * 20.0D));
         boolean openExitPlaced = false;
@@ -155,7 +155,7 @@ public final class LayoutGenerator {
             pieces.add(new RunLayout.Piece(entry.template(), zero, rotation, box, ring, kind));
 
             if (kind == RunLayout.Kind.START) {
-                spawn = cellMin.offset(center, 1, center);
+                spawn = cellMin.offset(center, theme.doorY(), center);
             } else if (kind == RunLayout.Kind.EXTRACTION) {
                 ExtractionPoint.Condition condition = ExtractionPoint.Condition.parse(entry.condition());
                 openExitPlaced |= condition == ExtractionPoint.Condition.NONE;
@@ -302,10 +302,10 @@ public final class LayoutGenerator {
         BlockPos footprint;
         Rotation rotation;
         if (alongX) {
-            footprint = cellMin.offset(theme.roomSize(), 0, center - (width - 1) / 2);
+            footprint = cellMin.offset(theme.roomSize(), theme.doorY() - 1, center - (width - 1) / 2);
             rotation = random.nextBoolean() ? Rotation.CLOCKWISE_90 : Rotation.COUNTERCLOCKWISE_90;
         } else {
-            footprint = cellMin.offset(center - (width - 1) / 2, 0, theme.roomSize());
+            footprint = cellMin.offset(center - (width - 1) / 2, theme.doorY() - 1, theme.roomSize());
             rotation = random.nextBoolean() ? Rotation.NONE : Rotation.CLOCKWISE_180;
         }
         BlockPos zero = template.getZeroPositionWithTransform(footprint, Mirror.NONE, rotation);
