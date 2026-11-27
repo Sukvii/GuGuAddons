@@ -29,7 +29,7 @@ final class ExpeditionContainerPlacement {
     private ExpeditionContainerPlacement() {
     }
 
-    static StructureTemplate.StructureBlockInfo resolve(RunLayout layout, RunLayout.Piece piece,
+    static StructureTemplate.StructureBlockInfo resolve(RunLayout layout, RunLayout.Piece piece, Rotation rotation,
             StructureTemplate.StructureBlockInfo info, RandomSource random) {
         RunParams params = layout.params();
         if (random.nextDouble() >= params.get(RunParams.CONTAINER_CHANCE)) {
@@ -46,7 +46,7 @@ final class ExpeditionContainerPlacement {
         var nbt = ExpeditionCrateBlockEntity.settings(layout.runId(), params.tier(), loot,
                 (float) params.get(RunParams.REVEAL_TIME), random.nextLong(), trap);
         BlockState state = crate(kind).defaultBlockState().setValue(ExpeditionCrateBlock.FACING,
-                templateFacing(piece, facingCenter(piece, info.pos(), random)));
+                templateFacing(rotation, facingCenter(piece, info.pos(), random)));
         return new StructureTemplate.StructureBlockInfo(info.pos(), state, nbt);
     }
 
@@ -65,11 +65,11 @@ final class ExpeditionContainerPlacement {
     }
 
     /** Template placement rotates states after processing; undo that so {@code world} is the final facing. */
-    private static Direction templateFacing(RunLayout.Piece piece, Direction world) {
-        Rotation inverse = switch (piece.rotation()) {
+    private static Direction templateFacing(Rotation rotation, Direction world) {
+        Rotation inverse = switch (rotation) {
             case CLOCKWISE_90 -> Rotation.COUNTERCLOCKWISE_90;
             case COUNTERCLOCKWISE_90 -> Rotation.CLOCKWISE_90;
-            default -> piece.rotation();
+            default -> rotation;
         };
         return inverse.rotate(world);
     }

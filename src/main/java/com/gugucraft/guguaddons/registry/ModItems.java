@@ -54,6 +54,8 @@ public class ModItems {
                         () -> new BlockItem(ModBlocks.MARKER_SPAWNER.get(), new Item.Properties()));
         public static final DeferredItem<Item> MARKER_BOSS = ITEMS.register("marker_boss",
                         () -> new BlockItem(ModBlocks.MARKER_BOSS.get(), new Item.Properties()));
+        public static final DeferredItem<Item> MARKER_DECOR = ITEMS.register("marker_decor",
+                        () -> new BlockItem(ModBlocks.MARKER_DECOR.get(), new Item.Properties()));
         public static final DeferredItem<Item> EXTRACTION_POINT = ITEMS.register("extraction_point",
                         () -> new BlockItem(ModBlocks.EXTRACTION_POINT.get(), new Item.Properties()));
         public static final DeferredItem<Item> EXTRACTION_SWITCH = ITEMS.register("extraction_switch",

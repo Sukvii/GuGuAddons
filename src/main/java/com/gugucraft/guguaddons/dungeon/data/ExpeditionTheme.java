@@ -1,12 +1,16 @@
 package com.gugucraft.guguaddons.dungeon.data;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import javax.annotation.Nullable;
 
+import com.gugucraft.guguaddons.block.custom.expedition.DecorMarkerBlock;
+
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -16,6 +20,10 @@ import net.minecraft.world.level.block.state.BlockState;
  * by tunnels of {@code tunnelLength}, built along +Z in the template and rotated as needed. Each room has a
  * doorway centred on every side ({@code doorWidth x doorHeight}, bottom at local y {@code doorY}); doorways
  * without a tunnel are sealed with {@code seal}.
+ *
+ * <p>Like VH's palettes, templates can be built with placeholder blocks that {@code palette} turns into the
+ * theme's real blocks, and leave decor slots ({@code guguaddons:marker_decor}) that get a random piece of the
+ * matching {@code decor} pool, so one template gives a different room every run.
  */
 public record ExpeditionTheme(
         ResourceLocation id,
@@ -43,7 +51,36 @@ public record ExpeditionTheme(
         ResourceLocation extractionKeycard,
         int spawnerTotalMobs,
         int spawnerSimultaneousMobs,
-        Gear gear) {
+        Gear gear,
+        Map<Block, PaletteRule> palette,
+        Map<DecorMarkerBlock.Size, List<DecorEntry>> decor) {
+
+    /** A weighted block of a palette rule. */
+    public record WeightedBlock(Block block, int weight) {
+    }
+
+    /**
+     * Every {@code target} block in the templates becomes one of the weighted outputs, picked per block. A ring
+     * (0 start, 1 inner, 2 middle, 3 outer) may have its own outputs. Properties the output shares with the target
+     * (facing, half, shape...) are kept, so stairs and slabs can be placeholders too.
+     */
+    public record PaletteRule(Block target, List<WeightedBlock> output, Map<Integer, List<WeightedBlock>> byRing) {
+        public List<WeightedBlock> outputFor(int ring) {
+            return byRing.getOrDefault(ring, output);
+        }
+    }
+
+    /**
+     * A piece for decor slots of one size. No template means the slot stays empty.
+     *
+     * @param randomRotation turn the piece randomly instead of following the slot's facing (free-standing pieces)
+     */
+    public record DecorEntry(@Nullable ResourceLocation template, int weight, Set<Integer> rings,
+            boolean randomRotation) {
+        public boolean allows(int ring) {
+            return rings.isEmpty() || rings.contains(ring);
+        }
+    }
 
     /**
      * Tinkers' gear for armed mobs: one random item per slot, materials of the run's Tinkers tier range. Ranged

@@ -14,6 +14,7 @@ import com.gugucraft.guguaddons.dungeon.loot.ExpeditionLoot;
 import com.gugucraft.guguaddons.registry.ModBlocks;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -29,7 +30,7 @@ public final class MarkerContent {
 
     @Nullable
     public static StructureTemplate.StructureBlockInfo resolve(RunLayout layout, RunLayout.Piece piece,
-            MarkerBlock.Type type, StructureTemplate.StructureBlockInfo info, RandomSource random) {
+            Rotation rotation, MarkerBlock.Type type, StructureTemplate.StructureBlockInfo info, RandomSource random) {
         BlockPos pos = info.pos();
         RunParams params = layout.params();
         return switch (type) {
@@ -53,8 +54,10 @@ public final class MarkerContent {
             }
             case SPAWNER -> spawner(layout, piece, pos);
             case VAULT -> vault(layout, pos);
-            case CONTAINER -> ExpeditionContainerPlacement.resolve(layout, piece, info, random);
+            case CONTAINER -> ExpeditionContainerPlacement.resolve(layout, piece, rotation, info, random);
             case BOSS -> ExpeditionContainerPlacement.boss(layout, piece, info);
+            // The slot's piece is stamped separately (DecorPlacement); the marker itself leaves nothing.
+            case DECOR -> new StructureTemplate.StructureBlockInfo(pos, Blocks.AIR.defaultBlockState(), null);
         };
     }
 

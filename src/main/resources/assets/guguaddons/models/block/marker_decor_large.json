@@ -1,0 +1,8 @@
+{
+    "parent": "minecraft:block/orientable",
+    "textures": {
+        "front": "guguaddons:block/marker_decor_large_front",
+        "side": "guguaddons:block/marker_decor_large",
+        "top": "guguaddons:block/marker_decor_top"
+    }
+}

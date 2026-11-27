@@ -41,6 +41,8 @@ public class ModBlocks {
                         com.gugucraft.guguaddons.block.custom.expedition.MarkerBlock.Type.SPAWNER);
         public static final DeferredBlock<Block> MARKER_BOSS = registerMarker("marker_boss",
                         com.gugucraft.guguaddons.block.custom.expedition.MarkerBlock.Type.BOSS);
+        public static final DeferredBlock<Block> MARKER_DECOR = BLOCKS.register("marker_decor",
+                        () -> new com.gugucraft.guguaddons.block.custom.expedition.DecorMarkerBlock(markerProperties()));
 
         public static final DeferredBlock<Block> EXTRACTION_POINT = BLOCKS.register("extraction_point",
                         () -> new com.gugucraft.guguaddons.block.custom.expedition.ExtractionPointBlock(

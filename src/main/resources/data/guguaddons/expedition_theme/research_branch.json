@@ -13,43 +13,134 @@
   ],
   "tunnels": [
     {
-      "template": "guguaddons:expedition/research_branch/tunnel"
+      "template": "guguaddons:expedition/research_branch/tunnel_straight",
+      "weight": 5
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/tunnel_pipes",
+      "weight": 3
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/tunnel_collapsed",
+      "weight": 2
     }
   ],
   "rooms": [
     {
-      "template": "guguaddons:expedition/research_branch/office",
-      "weight": 8,
-      "rings": [
-        "inner"
-      ]
-    },
-    {
-      "template": "guguaddons:expedition/research_branch/storage",
-      "weight": 10,
+      "template": "guguaddons:expedition/research_branch/storage_a",
+      "weight": 5,
       "rings": [
         "inner",
         "middle"
       ]
     },
     {
-      "template": "guguaddons:expedition/research_branch/lab",
-      "weight": 8,
+      "template": "guguaddons:expedition/research_branch/storage_b",
+      "weight": 5,
+      "rings": [
+        "inner",
+        "middle"
+      ]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/dormitory_a",
+      "weight": 4,
+      "rings": [
+        "inner"
+      ]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/dormitory_b",
+      "weight": 4,
+      "rings": [
+        "inner"
+      ]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/canteen_a",
+      "weight": 4,
+      "rings": [
+        "inner"
+      ]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/canteen_b",
+      "weight": 4,
+      "rings": [
+        "inner"
+      ]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/archive_a",
+      "weight": 4,
+      "rings": [
+        "middle"
+      ]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/archive_b",
+      "weight": 4,
+      "rings": [
+        "middle"
+      ]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/workshop_a",
+      "weight": 4,
+      "rings": [
+        "middle"
+      ]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/workshop_b",
+      "weight": 4,
+      "rings": [
+        "middle"
+      ]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/lab_a",
+      "weight": 4,
+      "rings": [
+        "outer"
+      ]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/lab_b",
+      "weight": 4,
+      "rings": [
+        "outer"
+      ]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/machine_room_a",
+      "weight": 3,
+      "rings": [
+        "outer"
+      ]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/machine_room_b",
+      "weight": 3,
+      "rings": [
+        "outer"
+      ]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/collapsed_mine_a",
+      "weight": 3,
       "rings": [
         "middle",
         "outer"
       ]
     },
     {
-      "template": "guguaddons:expedition/research_branch/machine_room",
-      "weight": 6,
+      "template": "guguaddons:expedition/research_branch/collapsed_mine_b",
+      "weight": 3,
       "rings": [
+        "middle",
         "outer"
       ]
-    },
-    {
-      "template": "guguaddons:expedition/research_branch/collapsed_section",
-      "weight": 4
     }
   ],
   "extraction_rooms": [
@@ -72,7 +163,7 @@
   ],
   "objective_rooms": [
     {
-      "template": "guguaddons:expedition/research_branch/vault_chamber",
+      "template": "guguaddons:expedition/research_branch/control_room",
       "rings": [
         "middle",
         "outer"
@@ -210,5 +301,262 @@
   "vault_key": "minecraft:trial_key",
   "extraction_keycard": "minecraft:tripwire_hook",
   "spawner_total_mobs": 6,
-  "spawner_simultaneous_mobs": 3
+  "spawner_simultaneous_mobs": 3,
+  "decor": {
+    "small": [
+      {
+        "template": "guguaddons:expedition/research_branch/decor/small/desk",
+        "weight": 3
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/small/crates",
+        "weight": 4
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/small/supply_shelf",
+        "weight": 2
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/small/pipe_riser",
+        "weight": 2
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/small/plant",
+        "weight": 1,
+        "random_rotation": true
+      },
+      {
+        "weight": 2
+      }
+    ],
+    "medium": [
+      {
+        "template": "guguaddons:expedition/research_branch/decor/medium/lab_bench",
+        "weight": 3,
+        "rings": [
+          "middle",
+          "outer"
+        ]
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/medium/table",
+        "weight": 3,
+        "random_rotation": true,
+        "rings": [
+          "inner",
+          "middle"
+        ]
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/medium/bookshelves",
+        "weight": 3
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/medium/machine",
+        "weight": 2,
+        "random_rotation": true
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/medium/debris",
+        "weight": 2,
+        "random_rotation": true,
+        "rings": [
+          "middle",
+          "outer"
+        ]
+      },
+      {
+        "weight": 1
+      }
+    ],
+    "large": [
+      {
+        "template": "guguaddons:expedition/research_branch/decor/large/generator",
+        "weight": 3,
+        "random_rotation": true
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/large/tank",
+        "weight": 2,
+        "random_rotation": true,
+        "rings": [
+          "middle",
+          "outer"
+        ]
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/large/racks",
+        "weight": 3,
+        "random_rotation": true
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/large/heap",
+        "weight": 2,
+        "random_rotation": true,
+        "rings": [
+          "middle",
+          "outer"
+        ]
+      }
+    ]
+  },
+  "palette": [
+    {
+      "target": "minecraft:white_wool",
+      "output": {
+        "minecraft:polished_deepslate": 5,
+        "minecraft:deepslate_tiles": 3,
+        "minecraft:deepslate_bricks": 2
+      },
+      "rings": {
+        "middle": {
+          "minecraft:polished_deepslate": 4,
+          "minecraft:deepslate_tiles": 3,
+          "minecraft:cracked_deepslate_tiles": 2,
+          "minecraft:deepslate_bricks": 2
+        },
+        "outer": {
+          "minecraft:deepslate_tiles": 3,
+          "minecraft:cracked_deepslate_tiles": 3,
+          "minecraft:cracked_deepslate_bricks": 2,
+          "minecraft:cobbled_deepslate": 2
+        }
+      }
+    },
+    {
+      "target": "minecraft:light_gray_wool",
+      "output": {
+        "minecraft:white_concrete": 3,
+        "minecraft:calcite": 2,
+        "minecraft:light_gray_concrete": 1
+      },
+      "rings": {
+        "outer": {
+          "minecraft:light_gray_concrete": 3,
+          "minecraft:white_concrete": 1,
+          "minecraft:cracked_deepslate_tiles": 1
+        }
+      }
+    },
+    {
+      "target": "minecraft:gray_wool",
+      "output": {
+        "minecraft:polished_andesite": 5,
+        "minecraft:andesite": 1
+      },
+      "rings": {
+        "outer": {
+          "minecraft:polished_andesite": 3,
+          "minecraft:cobbled_deepslate": 2,
+          "minecraft:tuff": 1
+        }
+      }
+    },
+    {
+      "target": "minecraft:brown_wool",
+      "output": {
+        "minecraft:polished_tuff": 1
+      }
+    },
+    {
+      "target": "minecraft:black_wool",
+      "output": {
+        "minecraft:smooth_stone": 3,
+        "minecraft:polished_andesite": 1
+      }
+    },
+    {
+      "target": "minecraft:cyan_wool",
+      "output": {
+        "create:industrial_iron_block": 4,
+        "minecraft:polished_deepslate": 1
+      }
+    },
+    {
+      "target": "minecraft:yellow_wool",
+      "output": {
+        "minecraft:sea_lantern": 1
+      },
+      "rings": {
+        "outer": {
+          "minecraft:sea_lantern": 2,
+          "minecraft:redstone_lamp": 1
+        }
+      }
+    },
+    {
+      "target": "minecraft:orange_wool",
+      "output": {
+        "minecraft:cobbled_deepslate": 3,
+        "minecraft:tuff": 3,
+        "minecraft:deepslate": 2
+      }
+    },
+    {
+      "target": "minecraft:purple_wool",
+      "output": {
+        "create:andesite_casing": 3,
+        "create:brass_casing": 1,
+        "create:copper_casing": 1,
+        "minecraft:iron_block": 1
+      }
+    },
+    {
+      "target": "minecraft:blue_wool",
+      "output": {
+        "minecraft:waxed_cut_copper": 2,
+        "minecraft:waxed_exposed_cut_copper": 1
+      },
+      "rings": {
+        "outer": {
+          "minecraft:waxed_weathered_cut_copper": 2,
+          "minecraft:waxed_oxidized_cut_copper": 1
+        }
+      }
+    },
+    {
+      "target": "minecraft:magenta_wool",
+      "output": {
+        "minecraft:polished_blackstone": 1
+      }
+    },
+    {
+      "target": "minecraft:green_wool",
+      "output": {
+        "minecraft:moss_block": 1,
+        "minecraft:polished_andesite": 2
+      },
+      "rings": {
+        "outer": {
+          "minecraft:moss_block": 2,
+          "minecraft:polished_andesite": 1
+        }
+      }
+    },
+    {
+      "target": "minecraft:red_wool",
+      "output": {
+        "minecraft:yellow_terracotta": 1
+      }
+    },
+    {
+      "target": "minecraft:light_blue_stained_glass",
+      "output": {
+        "minecraft:glass": 2,
+        "minecraft:tinted_glass": 1
+      }
+    },
+    {
+      "target": "minecraft:stone_brick_stairs",
+      "output": {
+        "minecraft:polished_deepslate_stairs": 1
+      }
+    },
+    {
+      "target": "minecraft:stone_brick_slab",
+      "output": {
+        "minecraft:polished_deepslate_slab": 1
+      }
+    }
+  ]
 }

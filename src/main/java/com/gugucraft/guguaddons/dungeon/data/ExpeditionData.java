@@ -1,13 +1,17 @@
 package com.gugucraft.guguaddons.dungeon.data;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import com.gugucraft.guguaddons.GuGuAddons;
+import com.gugucraft.guguaddons.block.custom.expedition.DecorMarkerBlock;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -163,7 +167,78 @@ public final class ExpeditionData {
                 location(json, "extraction_keycard", "minecraft:tripwire_hook"),
                 GsonHelper.getAsInt(json, "spawner_total_mobs", 6),
                 GsonHelper.getAsInt(json, "spawner_simultaneous_mobs", 3),
-                gear(GsonHelper.getAsJsonObject(json, "gear", new JsonObject())));
+                gear(GsonHelper.getAsJsonObject(json, "gear", new JsonObject())),
+                palette(id, json),
+                decor(json));
+    }
+
+    /**
+     * {@code "palette": [{"target": block, "output": {block: weight}, "rings": {ring: {block: weight}}}]}. Unknown
+     * blocks are skipped (a theme may list blocks of mods that are not installed).
+     */
+    private static Map<Block, ExpeditionTheme.PaletteRule> palette(ResourceLocation themeId, JsonObject json) {
+        Map<Block, ExpeditionTheme.PaletteRule> result = new LinkedHashMap<>();
+        for (JsonElement element : GsonHelper.getAsJsonArray(json, "palette", new JsonArray())) {
+            JsonObject rule = element.getAsJsonObject();
+            ResourceLocation targetId = ResourceLocation.parse(GsonHelper.getAsString(rule, "target"));
+            Optional<Block> target = BuiltInRegistries.BLOCK.getOptional(targetId);
+            if (target.isEmpty()) {
+                GuGuAddons.LOGGER.warn("Expedition theme {}: unknown palette target {}", themeId, targetId);
+                continue;
+            }
+            List<ExpeditionTheme.WeightedBlock> output = weightedBlocks(themeId,
+                    GsonHelper.getAsJsonObject(rule, "output", new JsonObject()));
+            Map<Integer, List<ExpeditionTheme.WeightedBlock>> byRing = new HashMap<>();
+            JsonObject rings = GsonHelper.getAsJsonObject(rule, "rings", new JsonObject());
+            for (Map.Entry<String, JsonElement> ring : rings.entrySet()) {
+                List<ExpeditionTheme.WeightedBlock> blocks = weightedBlocks(themeId, ring.getValue().getAsJsonObject());
+                if (!blocks.isEmpty()) {
+                    byRing.put(ringIndex(ring.getKey()), blocks);
+                }
+            }
+            if (output.isEmpty() && byRing.isEmpty()) {
+                continue;
+            }
+            result.put(target.get(), new ExpeditionTheme.PaletteRule(target.get(), output, Map.copyOf(byRing)));
+        }
+        return Map.copyOf(result);
+    }
+
+    private static List<ExpeditionTheme.WeightedBlock> weightedBlocks(ResourceLocation themeId, JsonObject json) {
+        List<ExpeditionTheme.WeightedBlock> result = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
+            ResourceLocation blockId = ResourceLocation.parse(entry.getKey());
+            Optional<Block> block = BuiltInRegistries.BLOCK.getOptional(blockId);
+            if (block.isEmpty()) {
+                GuGuAddons.LOGGER.warn("Expedition theme {}: unknown palette block {}", themeId, blockId);
+                continue;
+            }
+            result.add(new ExpeditionTheme.WeightedBlock(block.get(), Math.max(0, entry.getValue().getAsInt())));
+        }
+        return List.copyOf(result);
+    }
+
+    /** {@code "decor": {"small": [{"template": id, "weight": n, "rings": [...], "random_rotation": bool}], ...}}. */
+    private static Map<DecorMarkerBlock.Size, List<ExpeditionTheme.DecorEntry>> decor(JsonObject json) {
+        Map<DecorMarkerBlock.Size, List<ExpeditionTheme.DecorEntry>> result = new EnumMap<>(DecorMarkerBlock.Size.class);
+        JsonObject pools = GsonHelper.getAsJsonObject(json, "decor", new JsonObject());
+        for (DecorMarkerBlock.Size size : DecorMarkerBlock.Size.values()) {
+            List<ExpeditionTheme.DecorEntry> entries = new ArrayList<>();
+            for (JsonElement element : GsonHelper.getAsJsonArray(pools, size.getSerializedName(), new JsonArray())) {
+                JsonObject entry = element.isJsonObject() ? element.getAsJsonObject() : wrap("template", element);
+                Set<Integer> rings = new HashSet<>();
+                for (JsonElement ring : GsonHelper.getAsJsonArray(entry, "rings", new JsonArray())) {
+                    rings.add(ringIndex(ring.getAsString()));
+                }
+                entries.add(new ExpeditionTheme.DecorEntry(
+                        entry.has("template") ? ResourceLocation.parse(GsonHelper.getAsString(entry, "template")) : null,
+                        GsonHelper.getAsInt(entry, "weight", 1),
+                        Set.copyOf(rings),
+                        GsonHelper.getAsBoolean(entry, "random_rotation", false)));
+            }
+            result.put(size, List.copyOf(entries));
+        }
+        return Map.copyOf(result);
     }
 
     private static ResourceLocation location(JsonObject json, String key, String fallback) {
@@ -250,9 +325,10 @@ public final class ExpeditionData {
         return object;
     }
 
-    /** inner = 1, middle = 2, outer = 3. */
+    /** start = 0, inner = 1, middle = 2, outer = 3. */
     public static int ringIndex(String name) {
         return switch (name) {
+            case "start" -> 0;
             case "middle" -> 2;
             case "outer" -> 3;
             default -> 1;

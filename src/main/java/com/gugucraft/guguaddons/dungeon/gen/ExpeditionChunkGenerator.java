@@ -34,8 +34,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 
 /**
  * Generator of the expedition dimension: void, except where a run's layout is. Each chunk stamps the parts of the
- * room and tunnel templates that overlap it (clipped to the chunk) and seals unused doorways, so maps appear as
- * chunks generate instead of all at once.
+ * room and tunnel templates that overlap it (clipped to the chunk), with the theme palette applied, fills their
+ * decor slots, and seals unused doorways, so maps appear as chunks generate instead of all at once.
  */
 public class ExpeditionChunkGenerator extends ChunkGenerator {
     public static final MapCodec<ExpeditionChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(instance -> instance
@@ -78,8 +78,10 @@ public class ExpeditionChunkGenerator extends ChunkGenerator {
                     .setRandom(random)
                     .setKnownShape(true)
                     .setFinalizeEntities(true)
-                    .addProcessor(new MarkerProcessor(layout, piece));
+                    .addProcessor(new PaletteProcessor(layout, piece.ring()))
+                    .addProcessor(new MarkerProcessor(layout, piece, piece.rotation()));
             template.placeInWorld(level, piece.zero(), piece.zero(), settings, random, Block.UPDATE_CLIENTS);
+            DecorPlacement.place(level, layout, piece, template, chunkBox);
         }
         BlockState seal = layout.theme().seal();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();

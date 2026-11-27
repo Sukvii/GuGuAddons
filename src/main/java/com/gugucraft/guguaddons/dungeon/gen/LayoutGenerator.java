@@ -192,6 +192,19 @@ public final class LayoutGenerator {
             }
         }
 
+        // Decor pieces: a missing one only leaves its slots empty.
+        for (List<ExpeditionTheme.DecorEntry> pool : theme.decor().values()) {
+            for (ExpeditionTheme.DecorEntry entry : pool) {
+                if (entry.template() != null && !templates.containsKey(entry.template())) {
+                    try {
+                        template(manager, templates, entry.template());
+                    } catch (LayoutException e) {
+                        GuGuAddons.LOGGER.warn("Expedition theme {}: {}", theme.id(), e.getMessage());
+                    }
+                }
+            }
+        }
+
         List<BlockState> ores = pickOres(theme, params.getInt(RunParams.ORE_TYPES), params.tier(), random);
         GuGuAddons.LOGGER.info("Expedition run {}: {} rooms, {} tunnels, radius {}, extraction points {}", runId,
                 cells.size(), edges.size(), radius, extractionPoints.stream()

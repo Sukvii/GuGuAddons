@@ -23,6 +23,8 @@ public final class ModWorldgen {
 
     public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<MarkerProcessor>> MARKER_PROCESSOR = PROCESSORS
             .register("expedition_markers", () -> () -> MarkerProcessor.CODEC);
+    public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<com.gugucraft.guguaddons.dungeon.gen.PaletteProcessor>> PALETTE_PROCESSOR = PROCESSORS
+            .register("expedition_palette", () -> () -> com.gugucraft.guguaddons.dungeon.gen.PaletteProcessor.CODEC);
 
     private ModWorldgen() {
     }

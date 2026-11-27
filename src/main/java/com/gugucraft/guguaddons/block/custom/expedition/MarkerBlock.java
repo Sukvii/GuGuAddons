@@ -4,7 +4,7 @@ import net.minecraft.world.level.block.Block;
 
 /**
  * Room-building marker (D8). Placed in room templates only; when a run's map is generated, the marker processor
- * replaces it with the real content (container, ore, extraction point, vault, spawner, boss).
+ * replaces it with the real content (container, ore, extraction point, vault, spawner, boss, decor piece).
  */
 public class MarkerBlock extends Block {
     public enum Type {
@@ -13,7 +13,8 @@ public class MarkerBlock extends Block {
         EXTRACTION,
         VAULT,
         SPAWNER,
-        BOSS
+        BOSS,
+        DECOR
     }
 
     private final Type type;
