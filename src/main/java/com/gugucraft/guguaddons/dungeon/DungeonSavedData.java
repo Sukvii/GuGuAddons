@@ -10,6 +10,8 @@ import java.util.UUID;
 
 import javax.annotation.Nullable;
 
+import com.gugucraft.guguaddons.GuGuAddons;
+
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -40,18 +42,30 @@ public final class DungeonSavedData extends SavedData {
         DungeonSavedData data = new DungeonSavedData();
         data.nextRunId = Math.max(1, tag.getInt("NextRunId"));
         data.nextSlot = Math.max(0, tag.getInt("NextSlot"));
-        for (Tag raw : tag.getList("Runs", Tag.TAG_COMPOUND)) {
-            DungeonRun run = DungeonRun.load((CompoundTag) raw);
-            data.runs.put(run.id(), run);
+        // Each record is read on its own: one broken record must not take the others (or the whole file) with it.
+        ListTag runs = tag.getList("Runs", Tag.TAG_COMPOUND);
+        for (int i = 0; i < runs.size(); i++) {
+            try {
+                DungeonRun run = DungeonRun.load(runs.getCompound(i));
+                data.runs.put(run.id(), run);
+            } catch (RuntimeException e) {
+                GuGuAddons.LOGGER.error("Skipped dungeon run record #{} because it failed to load; players who were"
+                        + " inside it are sent to the world spawn when they log in", i, e);
+            }
         }
-        for (Tag raw : tag.getList("Pending", Tag.TAG_COMPOUND)) {
-            CompoundTag entry = (CompoundTag) raw;
+        ListTag pending = tag.getList("Pending", Tag.TAG_COMPOUND);
+        for (int i = 0; i < pending.size(); i++) {
+            CompoundTag entry = pending.getCompound(i);
             if (!entry.hasUUID("Player")) {
                 continue;
             }
-            PendingSettlement settlement = PendingSettlement.load(entry.getCompound("Settlement"));
-            if (settlement != null) {
-                data.pending.put(entry.getUUID("Player"), settlement);
+            try {
+                PendingSettlement settlement = PendingSettlement.load(entry.getCompound("Settlement"));
+                if (settlement != null) {
+                    data.pending.put(entry.getUUID("Player"), settlement);
+                }
+            } catch (RuntimeException e) {
+                GuGuAddons.LOGGER.error("Skipped pending dungeon settlement #{} because it failed to load", i, e);
             }
         }
         data.reindex();

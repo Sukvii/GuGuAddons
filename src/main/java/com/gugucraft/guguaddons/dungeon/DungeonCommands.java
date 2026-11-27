@@ -1,24 +1,40 @@
 package com.gugucraft.guguaddons.dungeon;
 
+import java.io.IOException;
+import java.nio.file.NoSuchFileException;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
+import com.gugucraft.guguaddons.GuGuAddons;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 /** {@code /gugudungeon}: admin and testing commands (permission level 2). */
 public final class DungeonCommands {
+    private static final DateTimeFormatter BACKUP_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+            .withZone(ZoneId.systemDefault());
+
     private DungeonCommands() {
     }
 
@@ -44,7 +60,18 @@ public final class DungeonCommands {
                                         IntegerArgumentType.getInteger(ctx, "seconds")))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> setTime(ctx, EntityArgument.getPlayer(ctx, "player"),
-                                                IntegerArgumentType.getInteger(ctx, "seconds")))))));
+                                                IntegerArgumentType.getInteger(ctx, "seconds"))))))
+                .then(Commands.literal("backup")
+                        .then(Commands.literal("list")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> listBackups(ctx, EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("restore")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("name", StringArgumentType.word())
+                                                .suggests(DungeonCommands::suggestBackups)
+                                                .executes(ctx -> restoreBackup(ctx,
+                                                        EntityArgument.getPlayer(ctx, "player"),
+                                                        StringArgumentType.getString(ctx, "name"))))))));
     }
 
     /** Starts a run for the executing player alone, skipping the entrance countdown. */
@@ -118,5 +145,67 @@ public final class DungeonCommands {
         ctx.getSource().sendSuccess(() -> Component.translatable("command.guguaddons.expedition.time.set", run.id(),
                 DungeonManager.formatTime(seconds * 20)).withStyle(ChatFormatting.GREEN), true);
         return 1;
+    }
+
+    /** Lists the player's inventory backups; each line fills in the restore command when clicked. */
+    private static int listBackups(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
+        List<InventoryBackups.Backup> backups = InventoryBackups.list(player.server, player.getUUID());
+        if (backups.isEmpty()) {
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.guguaddons.expedition.backup.list.empty",
+                    player.getDisplayName()), false);
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.guguaddons.expedition.backup.list.header",
+                player.getDisplayName()).withStyle(ChatFormatting.GOLD), false);
+        String playerName = player.getGameProfile().getName();
+        for (InventoryBackups.Backup backup : backups) {
+            String command = "/gugudungeon backup restore " + playerName + " " + backup.name();
+            Component line = Component.translatable("command.guguaddons.expedition.backup.list.entry", backup.name(),
+                    Component.translatable("command.guguaddons.expedition.backup.kind." + backup.kind().id()),
+                    BACKUP_TIME.format(Instant.ofEpochMilli(backup.time())))
+                    .withStyle(style -> style.withColor(ChatFormatting.YELLOW)
+                            .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, command))
+                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                                    Component.translatable("command.guguaddons.expedition.backup.list.hover"))));
+            ctx.getSource().sendSuccess(() -> line, false);
+        }
+        return backups.size();
+    }
+
+    private static int restoreBackup(CommandContext<CommandSourceStack> ctx, ServerPlayer player, String name) {
+        if (player.isDeadOrDying()) {
+            ctx.getSource().sendFailure(Component.translatable("command.guguaddons.expedition.backup.dead",
+                    player.getDisplayName()));
+            return 0;
+        }
+        String before;
+        try {
+            before = InventoryBackups.restore(player, name);
+        } catch (NoSuchFileException e) {
+            ctx.getSource().sendFailure(Component.translatable("command.guguaddons.expedition.backup.not_found",
+                    player.getDisplayName(), name));
+            return 0;
+        } catch (IOException | RuntimeException e) {
+            GuGuAddons.LOGGER.error("Failed to restore inventory backup {} to {}", name,
+                    player.getGameProfile().getName(), e);
+            ctx.getSource().sendFailure(Component.translatable("command.guguaddons.expedition.backup.failed", name,
+                    String.valueOf(e.getMessage())));
+            return 0;
+        }
+        String saved = before == null ? "-" : before;
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.guguaddons.expedition.backup.restored",
+                name, player.getDisplayName(), saved).withStyle(ChatFormatting.GREEN), true);
+        return 1;
+    }
+
+    private static CompletableFuture<Suggestions> suggestBackups(CommandContext<CommandSourceStack> ctx,
+            SuggestionsBuilder builder) {
+        try {
+            ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
+            return SharedSuggestionProvider.suggest(InventoryBackups.list(player.server, player.getUUID()).stream()
+                    .map(InventoryBackups.Backup::name), builder);
+        } catch (CommandSyntaxException e) {
+            return builder.buildFuture();
+        }
     }
 }

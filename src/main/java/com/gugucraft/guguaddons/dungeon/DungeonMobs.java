@@ -2,9 +2,11 @@ package com.gugucraft.guguaddons.dungeon;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import javax.annotation.Nullable;
@@ -62,6 +64,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -108,6 +111,8 @@ public final class DungeonMobs {
     private static final Map<UUID, Affix> ELITES = new HashMap<>();
     private static final Map<UUID, ServerBossEvent> BOSS_BARS = new HashMap<>();
     private static final Map<Integer, Long> LAST_ROAMING_SPAWN = new HashMap<>();
+    /** Roaming mobs spawned per run, so the ones left far behind can be removed. */
+    private static final Map<Integer, Set<UUID>> ROAMING = new HashMap<>();
 
     private DungeonMobs() {
     }
@@ -448,6 +453,26 @@ public final class DungeonMobs {
         }
     }
 
+    /**
+     * House rules for every mob in the dungeon, however it got there (spawned, reinforcement, split, loaded from
+     * disk). Runs after the mob's own spawn setup, which may turn item pickup or reinforcements back on.
+     */
+    @SubscribeEvent
+    public static void onJoinLevel(EntityJoinLevelEvent event) {
+        if (!(event.getEntity() instanceof Mob mob) || !(event.getLevel() instanceof ServerLevel level)
+                || !DungeonDimension.is(level)) {
+            return;
+        }
+        // Mobs would otherwise carry off what players drop.
+        mob.setCanPickUpLoot(false);
+        // No zombie reinforcements (vanilla calls them on Hard): they would bypass the run's mob budget.
+        AttributeInstance reinforcements = mob.getAttribute(Attributes.SPAWN_REINFORCEMENTS_CHANCE);
+        if (reinforcements != null && reinforcements.getValue() > 0.0D) {
+            reinforcements.removeModifiers();
+            reinforcements.setBaseValue(0.0D);
+        }
+    }
+
     /* ---------------------------------------------------------------- roaming and waves */
 
     /** Roaming mobs: keeps a growing number of mobs around each player inside. Called every 20 ticks. */
@@ -457,6 +482,7 @@ public final class DungeonMobs {
             return;
         }
         RunParams params = run.params();
+        despawnFarRoaming(level, run);
         long interval = Math.max(20L, (long) (params.get(RunParams.ROAMING_INTERVAL_SECONDS) * 20.0D));
         Long last = LAST_ROAMING_SPAWN.get(run.id());
         if (last != null && now - last < interval) {
@@ -475,9 +501,50 @@ public final class DungeonMobs {
             int around = level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(32.0D),
                     mob -> ROLE_ROAMING.equals(mob.getPersistentData().getString(TAG_ROLE))).size();
             if (around < target) {
-                spawnNear(level, layout, player, 10, 24, ROLE_ROAMING);
+                Mob mob = spawnNear(level, layout, player, 10, 24, ROLE_ROAMING);
+                if (mob != null) {
+                    ROAMING.computeIfAbsent(run.id(), id -> new HashSet<>()).add(mob.getUUID());
+                }
             }
         }
+    }
+
+    /**
+     * Removes roaming mobs that are far from every member still inside: they are persistent, so without this the
+     * ones players leave behind would pile up for the rest of the run. Mobs in unloaded chunks stay tracked and are
+     * checked again once loaded.
+     */
+    private static void despawnFarRoaming(ServerLevel level, DungeonRun run) {
+        Set<UUID> tracked = ROAMING.get(run.id());
+        if (tracked == null || tracked.isEmpty()) {
+            return;
+        }
+        double distance = run.params().get(RunParams.ROAMING_DESPAWN_DISTANCE);
+        double distanceSq = distance * distance;
+        List<ServerPlayer> inside = new ArrayList<>();
+        for (RunMember member : run.members()) {
+            ServerPlayer player = member.isInside() ? level.getServer().getPlayerList().getPlayer(member.playerId())
+                    : null;
+            if (player != null && player.level() == level && !player.isDeadOrDying()) {
+                inside.add(player);
+            }
+        }
+        tracked.removeIf(id -> {
+            Entity entity = level.getEntity(id);
+            if (entity == null) {
+                return false;
+            }
+            if (!entity.isAlive()) {
+                return true;
+            }
+            for (ServerPlayer player : inside) {
+                if (player.distanceToSqr(entity) <= distanceSq) {
+                    return false;
+                }
+            }
+            entity.discard();
+            return true;
+        });
     }
 
     /** A trapped container releases mobs around the player who opened it. */
@@ -507,7 +574,8 @@ public final class DungeonMobs {
         }
     }
 
-    private static void spawnNear(ServerLevel level, RunLayout layout, ServerPlayer player, int minDistance,
+    @Nullable
+    private static Mob spawnNear(ServerLevel level, RunLayout layout, ServerPlayer player, int minDistance,
             int maxDistance, String role) {
         RandomSource random = level.getRandom();
         for (int attempt = 0; attempt < 16; attempt++) {
@@ -525,10 +593,29 @@ public final class DungeonMobs {
             }
             List<ExpeditionTheme.MobEntry> mobs = MarkerContent.mobsFor(layout, ring);
             ExpeditionTheme.MobEntry entry = ExpeditionTheme.pick(mobs, ExpeditionTheme.MobEntry::weight, random);
-            if (entry != null && spawn(level, entry.entity(), pos, role) != null) {
-                return;
+            if (entry == null || !hasRoomFor(level, BuiltInRegistries.ENTITY_TYPE.get(entry.entity()), pos)) {
+                continue;
+            }
+            Mob mob = spawn(level, entry.entity(), pos, role);
+            if (mob != null) {
+                return mob;
             }
         }
+        return null;
+    }
+
+    /**
+     * The floor accepts this mob type and its full hitbox is free of blocks and fluids at the spot. The column
+     * check in {@link #findFloor} only guarantees room for a one-block-wide, two-tall mob; wide or tall ones
+     * (spiders, ravagers, endermen) would otherwise spawn into walls.
+     */
+    private static boolean hasRoomFor(ServerLevel level, EntityType<?> type, BlockPos pos) {
+        BlockPos below = pos.below();
+        if (!level.getBlockState(below).isValidSpawn(level, below, type)) {
+            return false;
+        }
+        AABB box = type.getSpawnAABB(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
+        return level.noCollision(box) && !level.containsAnyLiquid(box);
     }
 
     @Nullable
@@ -576,9 +663,11 @@ public final class DungeonMobs {
         BOSS_BARS.clear();
         ELITES.clear();
         LAST_ROAMING_SPAWN.clear();
+        ROAMING.clear();
     }
 
     static void forgetRun(int runId) {
         LAST_ROAMING_SPAWN.remove(runId);
+        ROAMING.remove(runId);
     }
 }

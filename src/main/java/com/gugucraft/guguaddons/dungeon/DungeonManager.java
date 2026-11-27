@@ -142,7 +142,8 @@ public final class DungeonManager {
             ServerPlayer player = roster.get(i);
             int[] offset = SPAWN_OFFSETS[i % SPAWN_OFFSETS.length];
             BlockPos spawn = layout.spawn();
-            DungeonTransfers.teleport(player, level, spawn.getX() + 0.5D + offset[0], spawn.getY(),
+            InventoryBackups.create(player, InventoryBackups.Kind.ENTRY);
+            DungeonTransfers.teleportSafely(player, level, spawn.getX() + 0.5D + offset[0], spawn.getY(),
                     spawn.getZ() + 0.5D + offset[1], player.getYRot(), 0.0F);
             player.awardStat(ModStats.DUNGEON_RUNS_ENTERED.get());
             player.sendSystemMessage(Component.translatable("message.guguaddons.expedition.start.entered",
@@ -201,16 +202,11 @@ public final class DungeonManager {
                 run.channelTicks().remove(id);
                 continue;
             }
-            if (!DungeonDimension.is(player.level())) {
-                GuGuAddons.LOGGER.warn("Player {} left dungeon run {} without extracting; settling as death",
-                        member.name(), run.id());
-                abandon(data, run, member, player, false);
-                continue;
-            }
-            if (DungeonDimension.slotAt(player.position()) != run.slot()) {
-                BlockPos spawn = run.spawn();
-                DungeonTransfers.teleport(player, level, spawn.getX() + 0.5D, spawn.getY(), spawn.getZ() + 0.5D,
-                        player.getYRot(), player.getXRot());
+            if (!DungeonDimension.is(player.level()) || DungeonDimension.slotAt(player.position()) != run.slot()) {
+                // Got out without extracting (a teleport that skipped the travel check) or out of the run's area.
+                if (!player.isSpectator()) {
+                    pullBack(level, run, member, player);
+                }
                 continue;
             }
             DungeonExtraction.tickChannel(data, run, member, player, now);
@@ -221,6 +217,7 @@ public final class DungeonManager {
 
     /** Successful extraction: the loot becomes the player's, then back to where they entered. */
     public static void extract(DungeonSavedData data, DungeonRun run, RunMember member, ServerPlayer player) {
+        InventoryBackups.create(player, InventoryBackups.Kind.EXTRACT);
         data.setMemberState(run, member, RunMember.State.EXTRACTED);
         CarriedItems.processPlayer(player, CarriedItems::clearAll, ignored -> {
         });
@@ -282,6 +279,7 @@ public final class DungeonManager {
     /** Settles an INSIDE member as dead without a death (loot removed, sent back if still in the dungeon). */
     private static void abandon(DungeonSavedData data, DungeonRun run, RunMember member, ServerPlayer player,
             boolean timeout) {
+        InventoryBackups.create(player, InventoryBackups.Kind.DEATH);
         CarriedItems.processPlayer(player, CarriedItems.takeLootOf(run.id()), ignored -> {
         });
         onMemberDied(run, member, player, timeout);
@@ -290,6 +288,22 @@ public final class DungeonManager {
         }
         player.sendSystemMessage(Component.translatable("message.guguaddons.expedition.death.loot_lost")
                 .withStyle(ChatFormatting.RED));
+    }
+
+    /**
+     * Brings a member who is inside a run but not in its area back to the start. Leaving only happens through
+     * extraction, so this is never settled as a death: a mod teleport that slipped past the travel check must not
+     * cost the player their loot.
+     */
+    private static void pullBack(ServerLevel level, DungeonRun run, RunMember member, ServerPlayer player) {
+        GuGuAddons.LOGGER.warn("Player {} was outside dungeon run {} without extracting (at {} {}); bringing them"
+                + " back to the start", member.name(), run.id(), player.level().dimension().location(),
+                player.blockPosition().toShortString());
+        BlockPos spawn = run.spawn();
+        DungeonTransfers.teleportSafely(player, level, spawn.getX() + 0.5D, spawn.getY(), spawn.getZ() + 0.5D,
+                player.getYRot(), player.getXRot());
+        player.displayClientMessage(Component.translatable("message.guguaddons.expedition.travel.pulled_back")
+                .withStyle(ChatFormatting.YELLOW), true);
     }
 
     private static void closeRun(MinecraftServer server, DungeonSavedData data, DungeonRun run) {
@@ -331,17 +345,22 @@ public final class DungeonManager {
             if (member == null || player.isDeadOrDying()) {
                 return;
             }
-            if (DungeonDimension.is(player.level())) {
-                DungeonNetwork.sendState(player, run, now(player.server));
-                player.sendSystemMessage(Component.translatable("message.guguaddons.expedition.resume",
-                        formatTime(run.remainingTicks(now(player.server)))).withStyle(ChatFormatting.GOLD));
-            } else {
-                abandon(data, run, member, player, false);
+            if (!DungeonDimension.is(player.level())) {
+                ServerLevel level = DungeonDimension.get(player.server);
+                if (level == null) {
+                    abandon(data, run, member, player, false);
+                    return;
+                }
+                pullBack(level, run, member, player);
             }
+            DungeonNetwork.sendState(player, run, now(player.server));
+            player.sendSystemMessage(Component.translatable("message.guguaddons.expedition.resume",
+                    formatTime(run.remainingTicks(now(player.server)))).withStyle(ChatFormatting.GOLD));
             return;
         }
         if (DungeonDimension.is(player.level()) && !player.isDeadOrDying() && !player.hasPermissions(2)) {
             // In the dungeon without a run (e.g. the run was closed while the player was away).
+            InventoryBackups.create(player, InventoryBackups.Kind.EXTRACT);
             CarriedItems.processPlayer(player, CarriedItems::clearAll, ignored -> {
             });
             ReturnPoint.teleportToWorldSpawn(player);
@@ -349,6 +368,9 @@ public final class DungeonManager {
     }
 
     private static void applySettlement(ServerPlayer player, PendingSettlement settlement) {
+        InventoryBackups.create(player, settlement.outcome() == PendingSettlement.Outcome.EXTRACTED
+                ? InventoryBackups.Kind.EXTRACT
+                : InventoryBackups.Kind.DEATH);
         if (settlement.outcome() == PendingSettlement.Outcome.EXTRACTED) {
             CarriedItems.processPlayer(player, CarriedItems::clearAll, ignored -> {
             });

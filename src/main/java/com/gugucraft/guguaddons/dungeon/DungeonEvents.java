@@ -76,6 +76,7 @@ public final class DungeonEvents {
     public static void onServerStarted(ServerStartedEvent event) {
         MinecraftServer server = event.getServer();
         DungeonManager.settleAllOnStartup(server, wipedThisStart);
+        InventoryBackups.sweepOld(server);
         detachWorldBorder(server);
     }
 
@@ -134,6 +135,13 @@ public final class DungeonEvents {
             } catch (RuntimeException e) {
                 GuGuAddons.LOGGER.error("Failed to restore dungeon state for {}", player.getGameProfile().getName(), e);
             }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && DungeonManager.runOf(player) != null) {
+            InventoryBackups.create(player, InventoryBackups.Kind.LOGOUT);
         }
     }
 

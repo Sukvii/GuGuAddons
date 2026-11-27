@@ -28,7 +28,7 @@ public record ReturnPoint(ResourceKey<Level> dimension, double x, double y, doub
             teleportToWorldSpawn(player);
             return;
         }
-        DungeonTransfers.teleport(player, level, x, y, z, yRot, xRot);
+        DungeonTransfers.teleportSafely(player, level, x, y, z, yRot, xRot);
     }
 
     public static void teleportToWorldSpawn(ServerPlayer player) {

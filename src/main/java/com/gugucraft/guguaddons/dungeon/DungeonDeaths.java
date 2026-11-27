@@ -53,6 +53,7 @@ public final class DungeonDeaths {
         if (run == null) {
             return;
         }
+        InventoryBackups.create(player, InventoryBackups.Kind.DEATH);
         // Remember the slot of every stack; the drops reference the same instances.
         Map<ItemStack, Integer> slots = new IdentityHashMap<>();
         Inventory inventory = player.getInventory();
