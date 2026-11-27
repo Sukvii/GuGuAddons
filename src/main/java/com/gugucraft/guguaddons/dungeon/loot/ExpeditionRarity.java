@@ -14,11 +14,11 @@ import net.minecraft.world.item.ItemStack;
  * ({@code textures/gui/rarity_<name>.png}).
  */
 public enum ExpeditionRarity {
-    COMMON(0.6F),
-    UNCOMMON(1.2F),
-    RARE(2.4F),
-    EPIC(4.0F),
-    LEGENDARY(6.0F);
+    COMMON(0.9F),
+    UNCOMMON(1.8F),
+    RARE(3.6F),
+    EPIC(6.0F),
+    LEGENDARY(9.0F);
 
     private final float revealSeconds;
     private final String id;
