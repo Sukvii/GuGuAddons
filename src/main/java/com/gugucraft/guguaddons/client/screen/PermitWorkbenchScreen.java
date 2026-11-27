@@ -16,6 +16,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
@@ -41,9 +42,16 @@ public class PermitWorkbenchScreen extends AbstractContainerScreen<PermitWorkben
     private static final int PIP_USED = 1;
     private static final int PIP_OVER = 2;
     private static final int PIP_EMPTY = 3;
-    private static final int PIPS = 8;
+    private static final int PIP_W = 8;
+    /** Lamps always shown, lit or not; more appear when drawbacks raise the total. */
+    private static final int MIN_PIPS = 8;
+    private static final int PIP_STEP = 10;
+    /** Narrowest segment when many lamps share the bar. */
+    private static final int MIN_PIP_STEP = 3;
     private static final int PIP_X = 120;
     private static final int PIP_Y = 128;
+    /** Inner width of the lamp bar frame in the background texture. */
+    private static final int PIP_BAR_W = 82;
     private static final int ROW_ON_V = 226;
     private static final int ROW_DRAWBACK_V = 240;
     private static final int TITLE_COLOR = 0xFFFFF0C8;
@@ -96,11 +104,24 @@ public class PermitWorkbenchScreen extends AbstractContainerScreen<PermitWorkben
         int y = topPos;
         graphics.blit(BACKGROUND, x, y, 0, 0, imageWidth, imageHeight);
 
+        int tier = menu.tier();
+        if (tier <= 0) {
+            // No permit: only the hint, the modifier list appears once a permit is in.
+            Component hint = Component.translatable("screen.guguaddons.permit_workbench.insert");
+            List<FormattedCharSequence> lines = font.split(hint, LIST_W - 8);
+            int hintY = y + LIST_Y + (ROWS * ROW_H - lines.size() * 10) / 2;
+            for (FormattedCharSequence line : lines) {
+                graphics.drawString(font, line, x + LIST_X + (LIST_W - font.width(line)) / 2, hintY, 0xFF9AA3B8,
+                        false);
+                hintY += 10;
+            }
+            return;
+        }
+
         List<ExpeditionModifier.Summary> rows = rows();
         List<ResourceLocation> applied = menu.applied();
-        int tier = menu.tier();
-        int base = tier > 0 ? ExpeditionModifiers.baseCapacity(tier) : 0;
-        int free = tier > 0 ? ExpeditionModifiers.freeCapacityFromSummaries(base, applied) : 0;
+        int base = ExpeditionModifiers.baseCapacity(tier);
+        int free = ExpeditionModifiers.freeCapacityFromSummaries(base, applied);
         scroll = Mth.clamp(scroll, 0, Math.max(0, rows.size() - ROWS));
         for (int i = 0; i < ROWS && i + scroll < rows.size(); i++) {
             ExpeditionModifier.Summary row = rows.get(i + scroll);
@@ -131,26 +152,27 @@ public class PermitWorkbenchScreen extends AbstractContainerScreen<PermitWorkben
             graphics.blit(BACKGROUND, bx, ry + 1, u, 0, 10, 10);
             graphics.drawCenteredString(font, on ? "-" : "+", bx + 5, ry + 2, enabled ? 0xFFFFFFFF : 0xFF777777);
         }
-        if (tier <= 0) {
-            Component hint = Component.translatable("screen.guguaddons.permit_workbench.insert");
-            int hintY = y + LIST_Y + (ROWS * ROW_H - 9 * 2) / 2;
-            for (var line : font.split(hint, LIST_W - 8)) {
-                graphics.drawString(font, line, x + LIST_X + (LIST_W - font.width(line)) / 2, hintY, 0xFF9AA3B8,
-                        false);
-                hintY += 10;
-            }
-            return;
-        }
 
-        Component capacity = Component.translatable("screen.guguaddons.permit_workbench.capacity", free,
-                base);
-        graphics.drawString(font, capacity, x + LIST_X, y + PIP_Y, free < 0 ? 0xFFAA2222 : 0xFF3A3328, false);
-        // Capacity lamps: used (red past the total), then free, then unlit.
+        // Free / total, where drawbacks raise the total above the permit's base capacity.
         int total = base + bonusCapacity(rows, applied);
         int used = total - free;
-        for (int i = 0; i < PIPS; i++) {
+        Component capacity = Component.translatable("screen.guguaddons.permit_workbench.capacity", free, total);
+        int textX = Math.min(LIST_X, PIP_X - 4 - font.width(capacity));
+        graphics.drawString(font, capacity, x + textX, y + PIP_Y, free < 0 ? 0xFFAA2222 : 0xFF3A3328, false);
+        // One lamp per capacity point: used (red past the total), then free, then unlit up to the minimum count.
+        int pips = Math.min(Math.max(MIN_PIPS, Math.max(total, used)), (PIP_BAR_W - 1) / MIN_PIP_STEP);
+        int spacedStep = Math.min(PIP_STEP, (PIP_BAR_W - PIP_W) / Math.max(1, pips - 1));
+        boolean spaced = spacedStep >= PIP_W;
+        // Too many to space out: equal segments cut from the lamp sprite, sharing borders, closed on the right.
+        int step = spaced ? spacedStep : Math.max(MIN_PIP_STEP, (PIP_BAR_W - 1) / pips);
+        int u = PIP_U;
+        for (int i = 0; i < pips; i++) {
             int kind = i < used ? (i < total ? PIP_USED : PIP_OVER) : i < total ? PIP_FREE : PIP_EMPTY;
-            graphics.blit(BACKGROUND, x + PIP_X + i * 10, y + PIP_Y, PIP_U + kind * 10, PIP_V, 8, 7);
+            u = PIP_U + kind * 10;
+            graphics.blit(BACKGROUND, x + PIP_X + i * step, y + PIP_Y, u, PIP_V, spaced ? PIP_W : step, 7);
+        }
+        if (!spaced) {
+            graphics.blit(BACKGROUND, x + PIP_X + pips * step, y + PIP_Y, u + PIP_W - 1, PIP_V, 1, 7);
         }
     }
 
@@ -177,6 +199,9 @@ public class PermitWorkbenchScreen extends AbstractContainerScreen<PermitWorkben
     }
 
     private ExpeditionModifier.Summary rowAt(double mouseX, double mouseY) {
+        if (menu.tier() <= 0) {
+            return null;
+        }
         int rx = (int) mouseX - leftPos - LIST_X;
         int ry = (int) mouseY - topPos - LIST_Y;
         if (rx < 0 || rx >= LIST_W || ry < 0 || ry >= ROWS * ROW_H) {
@@ -206,7 +231,7 @@ public class PermitWorkbenchScreen extends AbstractContainerScreen<PermitWorkben
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (rowAt(mouseX, mouseY) != null || (mouseX >= leftPos + LIST_X && mouseX < leftPos + LIST_X + LIST_W)) {
+        if (menu.tier() > 0 && mouseX >= leftPos + LIST_X && mouseX < leftPos + LIST_X + LIST_W) {
             scroll -= (int) Math.signum(scrollY);
             return true;
         }

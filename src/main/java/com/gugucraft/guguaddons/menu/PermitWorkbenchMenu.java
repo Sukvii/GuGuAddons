@@ -29,8 +29,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Permit workbench (D12): a permit slot and a material slot. Good modifiers take capacity and consume their
- * material; bad ones need nothing and add capacity. Modifiers can be removed again (materials are not returned),
- * as long as the permit stays within capacity. Items are returned when the screen closes.
+ * material; bad ones need nothing and add capacity. Modifiers can be removed again, as long as the permit stays
+ * within capacity; a good modifier gives its material back. Items are returned when the screen closes.
  */
 public class PermitWorkbenchMenu extends AbstractContainerMenu {
     public static final int PERMIT_SLOT = 0;
@@ -127,7 +127,7 @@ public class PermitWorkbenchMenu extends AbstractContainerMenu {
                 0.7F, 1.0F);
     }
 
-    /** Server side: remove a modifier (its material is not returned). */
+    /** Server side: remove a modifier, giving back the material a good one consumed. */
     public void remove(ServerPlayer player, ResourceLocation id) {
         ItemStack permit = permit();
         if (!(permit.getItem() instanceof ExpeditionPermitItem item)) {
@@ -146,8 +146,29 @@ public class PermitWorkbenchMenu extends AbstractContainerMenu {
         } else {
             permit.set(ModDataComponents.PERMIT_MODIFIERS.get(), List.copyOf(applied));
         }
+        ExpeditionModifier modifier = ExpeditionModifiers.get(id);
+        if (modifier != null && modifier.isGood() && modifier.material() != null && modifier.count() > 0) {
+            refund(player, new ItemStack(BuiltInRegistries.ITEM.get(modifier.material()), modifier.count()));
+        }
         container.setChanged();
         broadcastChanges();
+    }
+
+    /** Back into the material slot if it fits there, otherwise into the player's inventory (or at their feet). */
+    private void refund(ServerPlayer player, ItemStack stack) {
+        ItemStack slot = material();
+        if (slot.isEmpty()) {
+            container.setItem(MATERIAL_SLOT, stack);
+            return;
+        }
+        if (ItemStack.isSameItemSameComponents(slot, stack)) {
+            int moved = Math.min(stack.getCount(), slot.getMaxStackSize() - slot.getCount());
+            slot.grow(moved);
+            stack.shrink(moved);
+        }
+        if (!stack.isEmpty()) {
+            player.getInventory().placeItemBackInInventory(stack);
+        }
     }
 
     private static void deny(ServerPlayer player, Component message) {

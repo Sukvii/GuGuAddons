@@ -301,7 +301,7 @@
   "message.guguaddons.permit.no_capacity": "凭证容量不足。",
   "message.guguaddons.permit.need_material": "素材栏需要放入 %s 个%s。",
   "message.guguaddons.permit.cannot_remove": "移除后凭证会超出容量。",
-  "screen.guguaddons.permit_workbench.capacity": "剩余容量：%s / %s",
+  "screen.guguaddons.permit_workbench.capacity": "剩余容量：%s/%s",
   "screen.guguaddons.permit_workbench.insert": "在左上角的格子放入入场凭证",
   "screen.guguaddons.permit_workbench.material": "需要 %s 个%s",
   "screen.guguaddons.permit_workbench.min_tier": "%s 级及以上凭证可用",
