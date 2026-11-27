@@ -43,10 +43,10 @@ public class PermitWorkbenchScreen extends AbstractContainerScreen<PermitWorkben
     private static final int PIP_OVER = 2;
     private static final int PIP_EMPTY = 3;
     private static final int PIP_W = 8;
-    /** Lamps always shown, lit or not; more appear when drawbacks raise the total. */
+    /** Fewest lamps drawn, lit or not. */
     private static final int MIN_PIPS = 8;
     private static final int PIP_STEP = 10;
-    /** Narrowest segment when many lamps share the bar. */
+    /** Narrowest lamp pitch (a 2 px lamp and a 1 px gap). */
     private static final int MIN_PIP_STEP = 3;
     private static final int PIP_X = 120;
     private static final int PIP_Y = 128;
@@ -159,21 +159,42 @@ public class PermitWorkbenchScreen extends AbstractContainerScreen<PermitWorkben
         Component capacity = Component.translatable("screen.guguaddons.permit_workbench.capacity", free, total);
         int textX = Math.min(LIST_X, PIP_X - 4 - font.width(capacity));
         graphics.drawString(font, capacity, x + textX, y + PIP_Y, free < 0 ? 0xFFAA2222 : 0xFF3A3328, false);
-        // One lamp per capacity point: used (red past the total), then free, then unlit up to the minimum count.
-        int pips = Math.min(Math.max(MIN_PIPS, Math.max(total, used)), (PIP_BAR_W - 1) / MIN_PIP_STEP);
-        int spacedStep = Math.min(PIP_STEP, (PIP_BAR_W - PIP_W) / Math.max(1, pips - 1));
-        boolean spaced = spacedStep >= PIP_W;
-        // Too many to space out: equal segments cut from the lamp sprite, sharing borders, closed on the right.
-        int step = spaced ? spacedStep : Math.max(MIN_PIP_STEP, (PIP_BAR_W - 1) / pips);
-        int u = PIP_U;
-        for (int i = 0; i < pips; i++) {
+        // One lamp for every capacity point this permit could reach (its base plus every drawback it may take),
+        // drawn unlit up front and lit as capacity is gained, so the bar keeps its layout while modifiers change.
+        // Lit lamps: used first (red past the total), then free.
+        int lamps = Math.max(MIN_PIPS, Math.max(maxCapacity(rows, tier, base), Math.max(total, used)));
+        lamps = Math.min(lamps, (PIP_BAR_W + 1) / MIN_PIP_STEP);
+        int step = Math.min(PIP_STEP, (PIP_BAR_W + 1) / lamps);
+        int width = Math.min(PIP_W, step - 1);
+        int left = x + PIP_X + (PIP_BAR_W - (lamps * step - (step - width))) / 2;
+        for (int i = 0; i < lamps; i++) {
             int kind = i < used ? (i < total ? PIP_USED : PIP_OVER) : i < total ? PIP_FREE : PIP_EMPTY;
-            u = PIP_U + kind * 10;
-            graphics.blit(BACKGROUND, x + PIP_X + i * step, y + PIP_Y, u, PIP_V, spaced ? PIP_W : step, 7);
+            drawLamp(graphics, left + i * step, y + PIP_Y, kind, width);
         }
-        if (!spaced) {
-            graphics.blit(BACKGROUND, x + PIP_X + pips * step, y + PIP_Y, u + PIP_W - 1, PIP_V, 1, 7);
+    }
+
+    /**
+     * A lamp narrowed from its 8 px sprite: both border columns kept, the flat inside cut to fit, so thin lamps look
+     * like the full-size ones.
+     */
+    private static void drawLamp(GuiGraphics graphics, int x, int y, int kind, int width) {
+        int u = PIP_U + kind * 10;
+        graphics.blit(BACKGROUND, x, y, u, PIP_V, 1, 7);
+        if (width > 2) {
+            graphics.blit(BACKGROUND, x + 1, y, u + 1, PIP_V, width - 2, 7);
         }
+        graphics.blit(BACKGROUND, x + width - 1, y, u + PIP_W - 1, PIP_V, 1, 7);
+    }
+
+    /** The permit's base capacity plus everything the drawbacks open to its tier could add. */
+    private static int maxCapacity(List<ExpeditionModifier.Summary> rows, int tier, int base) {
+        int max = base;
+        for (ExpeditionModifier.Summary row : rows) {
+            if (row.cost() < 0 && row.minTier() <= tier) {
+                max -= row.cost();
+            }
+        }
+        return max;
     }
 
     /** Capacity granted by applied drawbacks (negative cost). */
