@@ -2,7 +2,7 @@ package com.gugucraft.guguaddons.menu;
 
 import javax.annotation.Nullable;
 
-import com.gugucraft.guguaddons.block.entity.ExpeditionCrateBlockEntity;
+import com.gugucraft.guguaddons.dungeon.loot.SearchContainer;
 import com.gugucraft.guguaddons.registry.ModMenus;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -17,38 +17,32 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Searching an expedition container. Unrevealed slots look empty to the client (their items are never sent) and
- * cannot be taken; nothing can be put in. Data slots: pending mask (2 x 14 bits), slot being searched, progress.
+ * Searching an expedition container: a crate or an elite corpse ({@link SearchContainer}). Unrevealed slots look
+ * empty to the client (their items are never sent) and can be neither taken from nor put into; revealed slots work
+ * like a chest, so items can be put back. Data slots: see {@link SearchContainer#DATA_COUNT}.
  */
 public class ExpeditionCrateMenu extends AbstractContainerMenu {
-    public static final int DATA_COUNT = 4;
     private static final int ROWS = 3;
+    private static final int SIZE = SearchContainer.SIZE;
 
     private final Container container;
     private final ContainerData data;
-    @Nullable
-    private final ExpeditionCrateBlockEntity crate;
 
     /** Client side. */
-    public ExpeditionCrateMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buf) {
-        this(id, inventory, new SimpleContainer(ExpeditionCrateBlockEntity.SIZE), new SimpleContainerData(DATA_COUNT),
-                null);
+    public ExpeditionCrateMenu(int id, Inventory inventory, @Nullable RegistryFriendlyByteBuf buf) {
+        this(id, inventory, new SimpleContainer(SIZE), new SimpleContainerData(SearchContainer.DATA_COUNT));
     }
 
     /** Server side. */
-    public ExpeditionCrateMenu(int id, Inventory inventory, ExpeditionCrateBlockEntity crate) {
-        this(id, inventory, crate, crate.data(), crate);
+    public ExpeditionCrateMenu(int id, Inventory inventory, SearchContainer container) {
+        this(id, inventory, container, container.data());
     }
 
-    private ExpeditionCrateMenu(int id, Inventory inventory, Container container, ContainerData data,
-            @Nullable ExpeditionCrateBlockEntity crate) {
+    private ExpeditionCrateMenu(int id, Inventory inventory, Container container, ContainerData data) {
         super(ModMenus.EXPEDITION_CRATE.get(), id);
         this.container = container;
         this.data = data;
-        this.crate = crate;
-        if (crate != null) {
-            crate.startOpen();
-        }
+        container.startOpen(inventory.player);
         for (int row = 0; row < ROWS; row++) {
             for (int col = 0; col < 9; col++) {
                 addSlot(new SearchSlot(container, col + row * 9, 8 + col * 18, 18 + row * 18));
@@ -84,12 +78,16 @@ public class ExpeditionCrateMenu extends AbstractContainerMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (index >= ExpeditionCrateBlockEntity.SIZE || !slot.hasItem() || !slot.mayPickup(player)) {
+        if (!slot.hasItem() || !slot.mayPickup(player)) {
             return ItemStack.EMPTY;
         }
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
-        if (!moveItemStackTo(stack, ExpeditionCrateBlockEntity.SIZE, slots.size(), true)) {
+        boolean moved = index < SIZE
+                ? moveItemStackTo(stack, SIZE, slots.size(), true)
+                // Into the container: unrevealed slots refuse items, so only revealed ones fill up.
+                : moveItemStackTo(stack, 0, SIZE, false);
+        if (!moved) {
             return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) {
@@ -108,9 +106,7 @@ public class ExpeditionCrateMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        if (crate != null) {
-            crate.stopOpen();
-        }
+        container.stopOpen(player);
     }
 
     private class SearchSlot extends Slot {
@@ -135,7 +131,7 @@ public class ExpeditionCrateMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return false;
+            return !isPending(getContainerSlot()) && super.mayPlace(stack);
         }
     }
 }

@@ -406,7 +406,8 @@ public final class DungeonMobs {
         for (ItemStack stack : contents) {
             LootMarks.mark(stack, runId);
         }
-        ExpeditionCorpseEntity corpse = ExpeditionCorpseEntity.create(level, mob, shown, contents);
+        float reveal = layout != null ? (float) layout.params().get(RunParams.REVEAL_TIME) : 1.0F;
+        ExpeditionCorpseEntity corpse = ExpeditionCorpseEntity.create(level, mob, shown, contents, reveal);
         level.addFreshEntity(corpse);
         ELITES.remove(mob.getUUID());
     }
