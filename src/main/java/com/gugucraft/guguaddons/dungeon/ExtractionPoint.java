@@ -2,6 +2,8 @@ package com.gugucraft.guguaddons.dungeon;
 
 import java.util.Locale;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -37,9 +39,11 @@ public final class ExtractionPoint {
     private final Condition condition;
     private final int timedOffset;
     private boolean unlocked;
-    // Extraction waves (D7). Not saved: a server restart settles every run anyway.
+    // Extraction waves (D7) and the last open state seen. Not saved: a server restart settles every run anyway.
     private long waveStart = Long.MIN_VALUE;
     private boolean secondWave;
+    @Nullable
+    private Boolean lastOpen;
 
     public ExtractionPoint(BlockPos pos, Condition condition, int timedOffset) {
         this.pos = pos.immutable();
@@ -61,6 +65,13 @@ public final class ExtractionPoint {
 
     void unlock() {
         unlocked = true;
+    }
+
+    /** Records the point's current open state; true if it changed since the last call. */
+    boolean updateOpen(boolean open) {
+        boolean changed = lastOpen != null && lastOpen != open;
+        lastOpen = open;
+        return changed;
     }
 
     /** Starts a wave cycle at game time {@code now}, unless the last one began less than {@code cooldown} ago. */

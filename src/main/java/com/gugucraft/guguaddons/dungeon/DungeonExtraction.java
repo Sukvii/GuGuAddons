@@ -41,14 +41,20 @@ public final class DungeonExtraction {
     /* ---------------------------------------------------------------- per tick */
 
     /**
-     * Updates the point blocks: open state of timed points and the extracting look while someone channels on them.
-     * Returns true if any open state changed (HUDs are resent).
+     * Tracks when points open and close, and updates the point blocks (open state, and the extracting look while
+     * someone channels on them). Returns true if any point opened or closed, so HUDs are resent: their countdown to
+     * a timed point's opening only runs locally from the last update.
+     *
+     * <p>Opening and closing is tracked by time, not by block: extraction rooms are in the outer ring, usually far
+     * from everyone and unloaded, and a timed point could open and close again there unnoticed, leaving HUDs stuck
+     * at "opens in 0:00". Blocks are brought up to date whenever their chunk is loaded.
      */
     static boolean tickPoints(ServerLevel level, DungeonRun run, long now) {
         boolean changed = false;
         long runTicks = now - run.startTick();
         for (ExtractionPoint point : run.extractionPoints()) {
             boolean open = point.isOpen(runTicks, run.params());
+            changed |= point.updateOpen(open);
             BlockPos pos = point.pos();
             if (!level.isLoaded(pos)) {
                 continue;
@@ -60,7 +66,6 @@ public final class DungeonExtraction {
             boolean extracting = open && isChannelledOn(level, run, point);
             if (state.getValue(ExtractionPointBlock.OPEN) != open
                     || state.getValue(ExtractionPointBlock.EXTRACTING) != extracting) {
-                changed |= state.getValue(ExtractionPointBlock.OPEN) != open;
                 level.setBlock(pos, state.setValue(ExtractionPointBlock.OPEN, open)
                         .setValue(ExtractionPointBlock.EXTRACTING, extracting), Block.UPDATE_CLIENTS);
             }
