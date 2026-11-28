@@ -32,9 +32,9 @@ public final class TinkersBridge {
         CROSSBOW
     }
 
-    private static boolean launchersResolved;
-    private static Class<?> bowClass;
-    private static Class<?> crossbowClass;
+    private static volatile boolean launchersResolved;
+    private static volatile Class<?> bowClass;
+    private static volatile Class<?> crossbowClass;
     private static Method persistentData;
     private static Method dataContains;
     private static Method dataCompound;
@@ -94,9 +94,9 @@ public final class TinkersBridge {
         }
     }
 
-    /** Which Tinkers' launcher the stack is, if any. */
+    /** Which Tinkers' launcher the stack is, if any. Cheap: mob models ask every frame. */
     public static Launcher launcher(ItemStack stack) {
-        if (stack.isEmpty() || !resolveLaunchers()) {
+        if (stack.isEmpty() || !(launchersResolved ? bowClass != null : resolveLaunchers())) {
             return Launcher.NONE;
         }
         if (bowClass.isInstance(stack.getItem())) {

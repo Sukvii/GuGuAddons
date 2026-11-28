@@ -8,12 +8,17 @@ import com.gugucraft.guguaddons.compat.tconstruct.TinkersBridge;
 import com.gugucraft.guguaddons.mixin.dungeon.MobGoalsAccessor;
 
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.monster.Bogged;
 import net.minecraft.world.entity.monster.CrossbowAttackMob;
+import net.minecraft.world.entity.monster.Stray;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -25,7 +30,8 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>Shots are then brought in line with vanilla mobs: arrows fly at vanilla mob speed (Tinkers launches at about
  * twice that, and mobs never set a draw time, so every bow shot would be a fully charged crit), only crossbow arrows
- * crit (as in vanilla), and the launcher loses no durability (vanilla skeletons' bows never do).
+ * crit (as in vanilla), the launcher loses no durability (vanilla skeletons' bows never do), and strays and bogged
+ * still slow or poison with their arrows.
  */
 public class LauncherAttackGoal extends Goal {
     /** Arrow speed of vanilla skeletons and pillagers. */
@@ -82,6 +88,25 @@ public class LauncherAttackGoal extends Goal {
             arrow.setDeltaMovement(motion.scale(ARROW_SPEED / speed));
         }
         arrow.setCritArrow(shot.crossbow());
+        MobEffectInstance effect = arrowEffect(shot.shooter());
+        if (effect != null && arrow instanceof Arrow tipped) {
+            tipped.addEffect(effect);
+        }
+    }
+
+    /**
+     * What strays and bogged put on their arrows in their own arrow code (vanilla {@code getArrow}), which Tinkers'
+     * launchers bypass; added to the fired arrow the same way.
+     */
+    @Nullable
+    private static MobEffectInstance arrowEffect(Mob shooter) {
+        if (shooter instanceof Stray) {
+            return new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600);
+        }
+        if (shooter instanceof Bogged) {
+            return new MobEffectInstance(MobEffects.POISON, 100);
+        }
+        return null;
     }
 
     private boolean holdingLauncher() {

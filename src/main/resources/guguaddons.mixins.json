@@ -31,10 +31,12 @@
     "DelegateBorderChangeListenerAccessor",
     "WorldBorderAccessor",
     "dungeon.MobGoalsAccessor",
+    "dungeon.PillagerMixin",
     "dungeon.RecipeManagerMixin",
     "ftbquests.ItemTaskMixin"
   ],
   "client": [
+    "dungeon.SkeletonModelMixin",
     "arsnouveau.ScryEventsMixin",
     "emi.EmiRecipesMixin",
     "emi.EmiRecipeManagerMixin",

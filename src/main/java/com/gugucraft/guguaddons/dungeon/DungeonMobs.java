@@ -5,7 +5,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Optional;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -31,7 +30,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -46,9 +44,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Bogged;
 import net.minecraft.world.entity.monster.CrossbowAttackMob;
-import net.minecraft.world.entity.monster.Stray;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -61,8 +57,6 @@ import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -259,30 +253,12 @@ public final class DungeonMobs {
                     maxTier, random);
             if (launcher != null && TinkersBridge.launcher(launcher) != TinkersBridge.Launcher.NONE) {
                 mob.setItemSlot(EquipmentSlot.MAINHAND, launcher);
-                mob.setItemSlot(EquipmentSlot.OFFHAND, specialArrows(mob));
             }
         }
         equipArmor(mob, EquipmentSlot.HEAD, gear.helmets(), gear.armorChance(), boss, minTier, maxTier, random);
         equipArmor(mob, EquipmentSlot.CHEST, gear.chestplates(), gear.armorChance(), boss, minTier, maxTier, random);
         equipArmor(mob, EquipmentSlot.LEGS, gear.leggings(), gear.armorChance(), boss, minTier, maxTier, random);
         equipArmor(mob, EquipmentSlot.FEET, gear.boots(), gear.armorChance(), boss, minTier, maxTier, random);
-    }
-
-    /**
-     * Strays and bogged tip their arrows in their own arrow code, which Tinkers' launchers bypass; they carry
-     * matching tipped arrows instead, with vanilla's durations (custom arrow effects apply in full, unlike potion
-     * effects). Tinkers takes ammo from the off hand first.
-     */
-    private static ItemStack specialArrows(Mob mob) {
-        MobEffectInstance effect = mob instanceof Stray ? new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600)
-                : mob instanceof Bogged ? new MobEffectInstance(MobEffects.POISON, 100) : null;
-        if (effect == null) {
-            return ItemStack.EMPTY;
-        }
-        ItemStack arrows = new ItemStack(Items.TIPPED_ARROW, 64);
-        arrows.set(DataComponents.POTION_CONTENTS,
-                new PotionContents(Optional.empty(), Optional.empty(), List.of(effect)));
-        return arrows;
     }
 
     private static void equipArmor(Mob mob, EquipmentSlot slot, List<ResourceLocation> items, double chance,
