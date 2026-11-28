@@ -88,9 +88,13 @@ public record ExpeditionTheme(
      * Tinkers' gear for armed mobs: one random item per slot, materials of the run's Tinkers tier range. Ranged
      * mobs keep their vanilla weapon and only get armor.
      */
-    public record Gear(List<ResourceLocation> weapons, List<ResourceLocation> helmets,
-            List<ResourceLocation> chestplates, List<ResourceLocation> leggings, List<ResourceLocation> boots,
-            double armorChance) {
+    /**
+     * Gear for armed mobs. Melee mobs get one of {@code weapons}; mobs that spawn with a vanilla bow or crossbow get
+     * one of {@code bows} / {@code crossbows} instead (Tinkers' launchers, fired through their own code).
+     */
+    public record Gear(List<ResourceLocation> weapons, List<ResourceLocation> bows, List<ResourceLocation> crossbows,
+            List<ResourceLocation> helmets, List<ResourceLocation> chestplates, List<ResourceLocation> leggings,
+            List<ResourceLocation> boots, double armorChance) {
     }
 
     /**

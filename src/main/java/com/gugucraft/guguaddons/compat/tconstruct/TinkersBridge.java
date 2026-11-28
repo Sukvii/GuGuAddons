@@ -9,18 +9,38 @@ import javax.annotation.Nullable;
 import com.gugucraft.guguaddons.GuGuAddons;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
  * Builds Tinkers' tools with random materials of a tier range, the same way Tinkers' own mob equipment does
- * ({@code MobEquipment.apply}). Tinkers' is not a compile dependency (the pack uses a self-maintained port), so
- * the few calls go through reflection; if anything is missing, tools come out without materials.
+ * ({@code MobEquipment.apply}), and lets mobs fire Tinkers' crossbows. Tinkers' is not a compile dependency (the
+ * pack uses a self-maintained port), so the few calls go through reflection; if anything is missing, tools come
+ * out without materials and launchers count as none.
  */
 public final class TinkersBridge {
+    /** Kinds of Tinkers' launcher a mob can be given. */
+    public enum Launcher {
+        NONE,
+        BOW,
+        CROSSBOW
+    }
+
+    private static boolean launchersResolved;
+    private static Class<?> bowClass;
+    private static Class<?> crossbowClass;
+    private static Method persistentData;
+    private static Method dataContains;
+    private static Method dataCompound;
+    private static Method fireCrossbow;
+    private static ResourceLocation crossbowAmmoKey;
+
     private static boolean resolved;
     private static boolean available;
     private static Method toolStackFrom;
@@ -72,6 +92,79 @@ public final class TinkersBridge {
             GuGuAddons.LOGGER.warn("Failed to build Tinkers' tool {}", itemId, e);
             return stack;
         }
+    }
+
+    /** Which Tinkers' launcher the stack is, if any. */
+    public static Launcher launcher(ItemStack stack) {
+        if (stack.isEmpty() || !resolveLaunchers()) {
+            return Launcher.NONE;
+        }
+        if (bowClass.isInstance(stack.getItem())) {
+            return Launcher.BOW;
+        }
+        return crossbowClass.isInstance(stack.getItem()) ? Launcher.CROSSBOW : Launcher.NONE;
+    }
+
+    /** Whether a Tinkers' crossbow holds loaded ammo. */
+    public static boolean crossbowLoaded(ItemStack stack) {
+        if (launcher(stack) != Launcher.CROSSBOW || fireCrossbow == null) {
+            return false;
+        }
+        try {
+            Object data = persistentData.invoke(toolStackFrom.invoke(null, stack));
+            return (boolean) dataContains.invoke(data, crossbowAmmoKey, 10);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Fires a loaded Tinkers' crossbow held by a non-player through Tinkers' own code (stats, modifiers, ammo), in
+     * the direction the shooter faces. Returns false if nothing was fired.
+     */
+    public static boolean fireCrossbow(ItemStack stack, LivingEntity shooter, InteractionHand hand) {
+        if (!crossbowLoaded(stack)) {
+            return false;
+        }
+        try {
+            Object tool = toolStackFrom.invoke(null, stack);
+            CompoundTag ammo = (CompoundTag) dataCompound.invoke(persistentData.invoke(tool), crossbowAmmoKey);
+            fireCrossbow.invoke(null, tool, shooter, false, hand, ammo);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            GuGuAddons.LOGGER.warn("Failed to fire a Tinkers' crossbow for {}", shooter, e);
+            return false;
+        }
+    }
+
+    private static synchronized boolean resolveLaunchers() {
+        if (launchersResolved) {
+            return bowClass != null;
+        }
+        launchersResolved = true;
+        if (!resolve()) {
+            return false;
+        }
+        try {
+            String ranged = "slimeknights.tconstruct.library.tools.item.ranged.";
+            Class<?> bow = Class.forName(ranged + "ModifiableBowItem");
+            Class<?> crossbow = Class.forName(ranged + "ModifiableCrossbowItem");
+            Class<?> toolStack = Class.forName("slimeknights.tconstruct.library.tools.nbt.ToolStack");
+            Class<?> toolView = Class.forName("slimeknights.tconstruct.library.tools.nbt.IToolStackView");
+            Class<?> dataView = Class.forName("slimeknights.tconstruct.library.tools.nbt.IModDataView");
+            persistentData = toolStack.getMethod("getPersistentData");
+            dataContains = dataView.getMethod("contains", ResourceLocation.class, int.class);
+            dataCompound = dataView.getMethod("getCompound", ResourceLocation.class);
+            crossbowAmmoKey = (ResourceLocation) crossbow.getField("KEY_CROSSBOW_AMMO").get(null);
+            fireCrossbow = crossbow.getMethod("fireCrossbow", toolView, LivingEntity.class, boolean.class,
+                    InteractionHand.class, CompoundTag.class);
+            bowClass = bow;
+            crossbowClass = crossbow;
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            GuGuAddons.LOGGER.info("Tinkers' launchers not available for expedition mobs ({})", e.toString());
+            bowClass = null;
+        }
+        return bowClass != null;
     }
 
     private static synchronized boolean resolve() {

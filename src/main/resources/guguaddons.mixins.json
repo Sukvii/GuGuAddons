@@ -30,6 +30,7 @@
     "lychee.ShapedCraftingRecipeMixin",
     "DelegateBorderChangeListenerAccessor",
     "WorldBorderAccessor",
+    "dungeon.MobGoalsAccessor",
     "dungeon.RecipeManagerMixin",
     "ftbquests.ItemTaskMixin"
   ],

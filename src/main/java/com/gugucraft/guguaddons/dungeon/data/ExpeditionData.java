@@ -298,6 +298,8 @@ public final class ExpeditionData {
     private static ExpeditionTheme.Gear gear(JsonObject json) {
         return new ExpeditionTheme.Gear(
                 ids(json, "weapons", "tconstruct:sword", "tconstruct:cleaver", "tconstruct:dagger", "tconstruct:hand_axe"),
+                ids(json, "bows", "tconstruct:longbow"),
+                ids(json, "crossbows", "tconstruct:crossbow"),
                 ids(json, "helmets", "tconstruct:plate_helmet"),
                 ids(json, "chestplates", "tconstruct:plate_chestplate"),
                 ids(json, "leggings", "tconstruct:plate_leggings"),
