@@ -39,6 +39,7 @@ public final class RunParams {
     public static final String MOB_HEALTH = "mob_health";
     public static final String MOB_DAMAGE = "mob_damage";
     public static final String MOB_ARMOR = "mob_armor";
+    public static final String MOB_RANGED_DAMAGE = "mob_ranged_damage";
     public static final String RING_SCALING = "ring_scaling.";
     public static final String ELITE_CHANCE = "elite_chance";
     public static final String ROAMING_START = "roaming_start";
@@ -82,6 +83,7 @@ public final class RunParams {
         DEFAULTS.put(TRAP_CHANCE + "outer", 0.1D);
         DEFAULTS.put(MOB_HEALTH, 1.0D);
         DEFAULTS.put(MOB_DAMAGE, 1.0D);
+        DEFAULTS.put(MOB_RANGED_DAMAGE, 1.0D);
         DEFAULTS.put(MOB_ARMOR, 0.0D);
         DEFAULTS.put(RING_SCALING + "inner", 1.0D);
         DEFAULTS.put(RING_SCALING + "middle", 1.25D);

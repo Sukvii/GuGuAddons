@@ -8,6 +8,7 @@ import javax.annotation.Nullable;
 
 import com.gugucraft.guguaddons.GuGuAddons;
 
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 
 /**
  * Builds Tinkers' tools with random materials of a tier range, the same way Tinkers' own mob equipment does
@@ -103,6 +105,29 @@ public final class TinkersBridge {
             return Launcher.BOW;
         }
         return crossbowClass.isInstance(stack.getItem()) ? Launcher.CROSSBOW : Launcher.NONE;
+    }
+
+    /**
+     * A stat of a Tinkers' tool as it stands on the stack (materials and modifiers, not conditional bonuses), read
+     * from the stack's data; {@code fallback} if missing.
+     */
+    public static float stat(ItemStack stack, String stat, float fallback) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) {
+            return fallback;
+        }
+        CompoundTag stats = data.copyTag().getCompound("tic_stats");
+        return stats.contains(stat) ? stats.getFloat(stat) : fallback;
+    }
+
+    /** Ticks a full draw of this launcher takes (Tinkers: 20 / draw speed). */
+    public static int drawTicks(ItemStack stack) {
+        return (int) Math.ceil(20.0F / Math.max(0.1F, stat(stack, "tconstruct:draw_speed", 1.0F)));
+    }
+
+    /** Speed of an arrow from this launcher at full draw (Tinkers: velocity x 3, for bows and crossbows). */
+    public static float arrowSpeed(ItemStack stack) {
+        return 3.0F * stat(stack, "tconstruct:velocity", 1.0F);
     }
 
     /** Whether a Tinkers' crossbow holds loaded ammo. */

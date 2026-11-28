@@ -20,28 +20,23 @@ import net.minecraft.world.entity.monster.Stray;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * Lets a dungeon mob shoot a Tinkers' longbow or crossbow. Vanilla's bow and crossbow goals only recognise
  * {@code BowItem} / {@code CrossbowItem}, and Tinkers' launchers are neither (a skeleton would walk up and club with
  * one, a pillager would not attack at all), so this goal draws, aims and lets go itself and leaves the shot to
- * Tinkers' own code: the launcher's projectile damage and modifiers apply.
+ * Tinkers' own code.
  *
- * <p>Shots are then brought in line with vanilla mobs: arrows fly at vanilla mob speed (Tinkers launches at about
- * twice that, and mobs never set a draw time, so every bow shot would be a fully charged crit), only crossbow arrows
- * crit (as in vanilla), the launcher loses no durability (vanilla skeletons' bows never do), and strays and bogged
- * still slow or poison with their arrows.
+ * <p>A mob shoots like a player drawing the same launcher fully: the draw takes the launcher's draw time, and the
+ * arrow's speed, damage, crit and modifiers all come from Tinkers. Its damage is then scaled like a melee mob's
+ * attack (the run's mob damage for the ring, times {@code mob_ranged_damage}). The launcher loses no durability
+ * (vanilla skeletons' bows never do), and strays and bogged still slow or poison with their arrows.
  */
 public class LauncherAttackGoal extends Goal {
-    /** Arrow speed of vanilla skeletons and pillagers. */
-    private static final float ARROW_SPEED = 1.6F;
     private static final float RANGE = 15.0F;
-    private static final int DRAW_TICKS = 20;
-    private static final int CHARGE_TICKS = 25;
     private static final ThreadLocal<Shot> SHOT = new ThreadLocal<>();
 
-    private record Shot(Mob shooter, boolean crossbow) {
+    private record Shot(Mob shooter, double damage) {
     }
 
     private enum CrossbowState {
@@ -76,18 +71,13 @@ public class LauncherAttackGoal extends Goal {
         }
     }
 
-    /** Called when an arrow joins the level: normalises the arrows of a shot this goal is firing. */
+    /** Called when an arrow joins the level: scales the damage of the arrows of a shot this goal is firing. */
     static void onArrowJoin(AbstractArrow arrow) {
         Shot shot = SHOT.get();
         if (shot == null || arrow.getOwner() != shot.shooter()) {
             return;
         }
-        Vec3 motion = arrow.getDeltaMovement();
-        double speed = motion.length();
-        if (speed > 1.0E-4D) {
-            arrow.setDeltaMovement(motion.scale(ARROW_SPEED / speed));
-        }
-        arrow.setCritArrow(shot.crossbow());
+        arrow.setBaseDamage(arrow.getBaseDamage() * shot.damage());
         MobEffectInstance effect = arrowEffect(shot.shooter());
         if (effect != null && arrow instanceof Arrow tipped) {
             tipped.addEffect(effect);
@@ -209,9 +199,9 @@ public class LauncherAttackGoal extends Goal {
         if (mob.isUsingItem()) {
             if (!canSee && seeTime < -60) {
                 mob.stopUsingItem();
-            } else if (canSee && mob.getTicksUsingItem() >= DRAW_TICKS) {
+            } else if (canSee && mob.getTicksUsingItem() >= TinkersBridge.drawTicks(mob.getMainHandItem())) {
                 aim(target);
-                shoot(false, () -> mob.releaseUsingItem());
+                shoot(() -> mob.releaseUsingItem());
                 cooldown = 20 + mob.getRandom().nextInt(20);
             }
         } else if (--cooldown <= 0 && seeTime >= -60) {
@@ -236,7 +226,7 @@ public class LauncherAttackGoal extends Goal {
                 if (!mob.isUsingItem()) {
                     crossbowMob.setChargingCrossbow(false);
                     crossbowState = CrossbowState.UNCHARGED;
-                } else if (mob.getTicksUsingItem() >= CHARGE_TICKS) {
+                } else if (mob.getTicksUsingItem() >= TinkersBridge.drawTicks(mob.getMainHandItem())) {
                     keepDurability(() -> mob.releaseUsingItem());
                     crossbowMob.setChargingCrossbow(false);
                     boolean loaded = TinkersBridge.crossbowLoaded(mob.getMainHandItem());
@@ -252,8 +242,7 @@ public class LauncherAttackGoal extends Goal {
             case READY -> {
                 if (canSee) {
                     aim(target);
-                    shoot(true, () -> TinkersBridge.fireCrossbow(mob.getMainHandItem(), mob,
-                            InteractionHand.MAIN_HAND));
+                    shoot(() -> TinkersBridge.fireCrossbow(mob.getMainHandItem(), mob, InteractionHand.MAIN_HAND));
                     crossbowState = CrossbowState.UNCHARGED;
                 }
             }
@@ -261,24 +250,27 @@ public class LauncherAttackGoal extends Goal {
     }
 
     /**
-     * Faces the mob where its arrow has to go: Tinkers fires along the shooter's rotation, so this sets it, with the
-     * same lift vanilla skeletons add for an arrow at {@link #ARROW_SPEED}.
+     * Faces the mob where its arrow has to go: Tinkers fires along the shooter's rotation, so this sets it. The lift
+     * is vanilla skeletons' (a fifth of the distance at their arrow speed of 1.6), scaled to this launcher's arrow
+     * speed, as the drop goes with the square of the flight time.
      */
     private void aim(LivingEntity target) {
         double dx = target.getX() - mob.getX();
         double dz = target.getZ() - mob.getZ();
         double dy = target.getY(0.3333D) - (mob.getEyeY() - 0.1D);
         double horizontal = Math.sqrt(dx * dx + dz * dz);
+        double speed = Math.max(0.5D, TinkersBridge.arrowSpeed(mob.getMainHandItem()));
+        double lift = horizontal * 0.2D * (1.6D / speed) * (1.6D / speed);
         float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
-        float pitch = (float) -(Mth.atan2(dy + horizontal * 0.2D, horizontal) * Mth.RAD_TO_DEG);
+        float pitch = (float) -(Mth.atan2(dy + lift, horizontal) * Mth.RAD_TO_DEG);
         mob.setYRot(yaw);
         mob.setYHeadRot(yaw);
         mob.setYBodyRot(yaw);
         mob.setXRot(pitch);
     }
 
-    private void shoot(boolean crossbow, Runnable fire) {
-        SHOT.set(new Shot(mob, crossbow));
+    private void shoot(Runnable fire) {
+        SHOT.set(new Shot(mob, DungeonMobs.rangedDamage(mob)));
         try {
             keepDurability(fire);
         } finally {

@@ -87,6 +87,8 @@ public final class DungeonMobs {
     public static final String TAG_RUN = "guguaddons_expedition_run";
     public static final String TAG_ROLE = "guguaddons_expedition_role";
     public static final String TAG_AFFIX = "guguaddons_expedition_affix";
+    /** Damage factor for arrows the mob shoots (see LauncherAttackGoal), set at spawn. */
+    private static final String TAG_RANGED_DAMAGE = "guguaddons_expedition_ranged_damage";
     /** Set at spawn for mobs that get the theme's gear once the vanilla spawn setup has run. */
     private static final String TAG_GEAR = "guguaddons_expedition_gear";
     public static final String ROLE_NORMAL = "normal";
@@ -165,6 +167,7 @@ public final class DungeonMobs {
         double damage = params.get(RunParams.MOB_DAMAGE) * scaling * (boss ? params.get(RunParams.BOSS_DAMAGE) : 1.0D);
         multiply(mob, Attributes.MAX_HEALTH, HEALTH_ID, health);
         multiply(mob, Attributes.ATTACK_DAMAGE, DAMAGE_ID, damage);
+        data.putDouble(TAG_RANGED_DAMAGE, damage * params.get(RunParams.MOB_RANGED_DAMAGE));
         add(mob, Attributes.ARMOR, ARMOR_ID, params.get(RunParams.MOB_ARMOR));
 
         ExpeditionTheme theme = layout.theme();
@@ -305,6 +308,12 @@ public final class DungeonMobs {
 
     private static boolean isElite(Entity entity) {
         return ROLE_ELITE.equals(entity.getPersistentData().getString(TAG_ROLE));
+    }
+
+    /** Arrow damage factor of a dungeon mob: its melee damage scaling times mob_ranged_damage (1 if unknown). */
+    static double rangedDamage(Mob mob) {
+        CompoundTag data = mob.getPersistentData();
+        return data.contains(TAG_RANGED_DAMAGE) ? data.getDouble(TAG_RANGED_DAMAGE) : 1.0D;
     }
 
     private static boolean isWave(Entity entity) {
