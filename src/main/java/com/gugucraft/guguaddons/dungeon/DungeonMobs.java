@@ -50,10 +50,11 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.CrossbowAttackMob;
-import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -220,9 +221,12 @@ public final class DungeonMobs {
         if (boss) {
             minTier = maxTier;
         }
-        boolean ranged = mob instanceof RangedAttackMob || mob instanceof CrossbowAttackMob;
+        // Ranged by what the vanilla setup put in their hand, not by class: wither skeletons and drowned are
+        // RangedAttackMobs too, but fight with a sword or bare-handed unless they got a trident.
+        Item held = mob.getMainHandItem().getItem();
+        boolean ranged = held instanceof ProjectileWeaponItem || held instanceof TridentItem;
         // Replace whatever the vanilla spawn setup handed out, so armed mobs only carry Tinkers' gear (D3) and
-        // elite corpses only hold that. Ranged mobs keep their bow or crossbow.
+        // elite corpses only hold that. Ranged mobs keep their bow, crossbow or trident.
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR || slot == EquipmentSlot.OFFHAND
                     || (slot == EquipmentSlot.MAINHAND && !ranged)) {
@@ -433,16 +437,19 @@ public final class DungeonMobs {
         ELITES.remove(mob.getUUID());
     }
 
+    /**
+     * Mobs in the dungeon drop nothing of their own (rotten flesh, bones, slime balls, modded drops): run loot
+     * comes from containers, trial spawners, elite corpses and the boss table below. Players are not mobs, so their
+     * deaths are left to DungeonDeaths.
+     */
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent event) {
         LivingEntity entity = event.getEntity();
-        if (!(entity.level() instanceof ServerLevel level) || !DungeonDimension.is(level)) {
+        if (!(entity instanceof Mob) || !(entity.level() instanceof ServerLevel level)
+                || !DungeonDimension.is(level)) {
             return;
         }
-        if (isWave(entity)) {
-            event.getDrops().clear();
-            return;
-        }
+        event.getDrops().clear();
         if (!isBoss(entity)) {
             return;
         }
