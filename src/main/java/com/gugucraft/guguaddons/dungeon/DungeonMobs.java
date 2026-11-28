@@ -70,6 +70,7 @@ import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
 
 /**
  * Expedition mobs (D10): strength scaled by tier and ring, Tinkers' gear for armed humanoids (never dropped),
@@ -81,6 +82,8 @@ public final class DungeonMobs {
     public static final String TAG_RUN = "guguaddons_expedition_run";
     public static final String TAG_ROLE = "guguaddons_expedition_role";
     public static final String TAG_AFFIX = "guguaddons_expedition_affix";
+    /** Set at spawn for mobs that get the theme's gear once the vanilla spawn setup has run. */
+    private static final String TAG_GEAR = "guguaddons_expedition_gear";
     public static final String ROLE_NORMAL = "normal";
     public static final String ROLE_ROAMING = "roaming";
     public static final String ROLE_WAVE = "wave";
@@ -95,6 +98,8 @@ public final class DungeonMobs {
     private static final ResourceLocation ELITE_KNOCKBACK_ID = id("expedition_elite_knockback");
     private static final double ELITE_HEALTH = 4.0D;
     private static final double ELITE_DAMAGE = 1.5D;
+    /** Wave mobs within this distance of an extraction point count as still answering it. */
+    private static final double WAVE_RADIUS = 24.0D;
 
     public enum Affix {
         REGEN_AURA,
@@ -160,12 +165,16 @@ public final class DungeonMobs {
         ExpeditionTheme theme = layout.theme();
         ExpeditionTheme.MobEntry entry = entryFor(boss ? theme.bosses() : theme.mobs(), mob.getType());
         if (entry != null && entry.armed()) {
-            equip(mob, theme.gear(), params, boss, random);
+            // This event fires before the mob's own finalizeSpawn, whose default equipment (zombies' iron swords and
+            // shovels, random armour, enchantments) would replace ours; the gear goes on when it joins the level.
+            data.putBoolean(TAG_GEAR, true);
         }
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             mob.setDropChance(slot, 0.0F);
         }
-        if (!boss && entry != null && entry.armed() && random.nextDouble() < params.get(RunParams.ELITE_CHANCE)) {
+        // Extraction and trap waves are pressure, not loot: they never become elites (see onChannelTick).
+        if (!boss && !ROLE_WAVE.equals(role) && entry != null && entry.armed()
+                && random.nextDouble() < params.get(RunParams.ELITE_CHANCE)) {
             makeElite(mob, random);
         }
         if (boss) {
@@ -212,6 +221,14 @@ public final class DungeonMobs {
             minTier = maxTier;
         }
         boolean ranged = mob instanceof RangedAttackMob || mob instanceof CrossbowAttackMob;
+        // Replace whatever the vanilla spawn setup handed out, so armed mobs only carry Tinkers' gear (D3) and
+        // elite corpses only hold that. Ranged mobs keep their bow or crossbow.
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR || slot == EquipmentSlot.OFFHAND
+                    || (slot == EquipmentSlot.MAINHAND && !ranged)) {
+                mob.setItemSlot(slot, ItemStack.EMPTY);
+            }
+        }
         if (!ranged && !gear.weapons().isEmpty()) {
             ItemStack weapon = TinkersBridge.buildTool(gear.weapons().get(random.nextInt(gear.weapons().size())),
                     minTier, maxTier, random);
@@ -269,6 +286,10 @@ public final class DungeonMobs {
 
     private static boolean isElite(Entity entity) {
         return ROLE_ELITE.equals(entity.getPersistentData().getString(TAG_ROLE));
+    }
+
+    private static boolean isWave(Entity entity) {
+        return ROLE_WAVE.equals(entity.getPersistentData().getString(TAG_ROLE));
     }
 
     private static boolean isBoss(Entity entity) {
@@ -415,7 +436,14 @@ public final class DungeonMobs {
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent event) {
         LivingEntity entity = event.getEntity();
-        if (!isBoss(entity) || !(entity.level() instanceof ServerLevel level) || !DungeonDimension.is(level)) {
+        if (!(entity.level() instanceof ServerLevel level) || !DungeonDimension.is(level)) {
+            return;
+        }
+        if (isWave(entity)) {
+            event.getDrops().clear();
+            return;
+        }
+        if (!isBoss(entity)) {
             return;
         }
         RunLayout layout = ActiveLayouts.get(DungeonDimension.slotAt(entity.position()));
@@ -427,6 +455,14 @@ public final class DungeonMobs {
         for (ItemStack stack : rollLoot(level, table, entity, event.getSource())) {
             LootMarks.mark(stack, runId);
             event.getDrops().add(new ItemEntity(level, entity.getX(), entity.getY() + 0.5D, entity.getZ(), stack));
+        }
+    }
+
+    /** Wave mobs give no experience either. */
+    @SubscribeEvent
+    public static void onExperienceDrop(LivingExperienceDropEvent event) {
+        if (isWave(event.getEntity()) && DungeonDimension.is(event.getEntity().level())) {
+            event.setDroppedExperience(0);
         }
     }
 
@@ -463,6 +499,14 @@ public final class DungeonMobs {
         if (!(event.getEntity() instanceof Mob mob) || !(event.getLevel() instanceof ServerLevel level)
                 || !DungeonDimension.is(level)) {
             return;
+        }
+        CompoundTag data = mob.getPersistentData();
+        if (data.getBoolean(TAG_GEAR)) {
+            data.remove(TAG_GEAR);
+            RunLayout layout = ActiveLayouts.get(DungeonDimension.slotAt(mob.position()));
+            if (layout != null) {
+                equip(mob, layout.theme().gear(), layout.params(), isBoss(mob), mob.getRandom());
+            }
         }
         // Mobs would otherwise carry off what players drop.
         mob.setCanPickUpLoot(false);
@@ -559,19 +603,34 @@ public final class DungeonMobs {
         }
     }
 
-    /** Mobs come for players extracting (D7): a wave when the channel starts and another halfway. */
-    static void onChannelTick(ServerPlayer player, DungeonRun run, int progress) {
+    /**
+     * Mobs come for players extracting (D7): a wave when a channel starts on a point and another halfway. A point
+     * answers once per {@code extraction_wave_cooldown_seconds}, however often channels restart on it or however
+     * many players channel together (stepping off and back on used to call a fresh wave every time, which could be
+     * farmed), and tops up to at most two waves' worth of its own mobs still alive around it. Wave mobs drop
+     * nothing and never become elites.
+     */
+    static void onChannelTick(ServerPlayer player, DungeonRun run, ExtractionPoint point, int progress, long now) {
         int total = run.params().extractionChannelTicks();
-        if (progress != 1 && progress != total / 2) {
+        boolean first = progress == 1;
+        if (!first && progress != total / 2) {
             return;
         }
         RunLayout layout = ActiveLayouts.get(run.slot());
         if (layout == null) {
             return;
         }
+        long cooldown = Math.max(20L, (long) (run.params().get(RunParams.EXTRACTION_WAVE_COOLDOWN) * 20.0D));
+        if (first ? !point.tryStartWave(now, cooldown) : !point.trySecondWave(now, cooldown)) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
         int count = run.params().getInt(RunParams.EXTRACTION_WAVE_MOBS);
-        for (int i = 0; i < count; i++) {
-            spawnNear(player.serverLevel(), layout, player, 6, 12, ROLE_WAVE);
+        int alive = level.getEntitiesOfClass(Mob.class, new AABB(point.pos()).inflate(WAVE_RADIUS),
+                mob -> mob.isAlive() && isWave(mob) && mob.getPersistentData().getInt(TAG_RUN) == run.id()).size();
+        int spawn = Math.min(count, 2 * count - alive);
+        for (int i = 0; i < spawn; i++) {
+            spawnNear(level, layout, player, 6, 12, ROLE_WAVE);
         }
     }
 

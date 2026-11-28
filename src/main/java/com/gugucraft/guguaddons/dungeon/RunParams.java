@@ -47,6 +47,7 @@ public final class RunParams {
     public static final String ROAMING_INTERVAL_SECONDS = "roaming_interval_seconds";
     public static final String ROAMING_DESPAWN_DISTANCE = "roaming_despawn_distance";
     public static final String EXTRACTION_WAVE_MOBS = "extraction_wave_mobs";
+    public static final String EXTRACTION_WAVE_COOLDOWN = "extraction_wave_cooldown_seconds";
     public static final String REVEAL_TIME = "reveal_time";
     public static final String PAID_EXTRACTION_PRICE = "paid_extraction_price";
     public static final String TINKERS_TIER_MIN = "tinkers_tier_min";
@@ -92,6 +93,7 @@ public final class RunParams {
         DEFAULTS.put(ROAMING_INTERVAL_SECONDS, 30.0D);
         DEFAULTS.put(ROAMING_DESPAWN_DISTANCE, 64.0D);
         DEFAULTS.put(EXTRACTION_WAVE_MOBS, 2.0D);
+        DEFAULTS.put(EXTRACTION_WAVE_COOLDOWN, 60.0D);
         DEFAULTS.put(REVEAL_TIME, 1.0D);
         DEFAULTS.put(PAID_EXTRACTION_PRICE, 500.0D);
         DEFAULTS.put(TINKERS_TIER_MIN, 1.0D);

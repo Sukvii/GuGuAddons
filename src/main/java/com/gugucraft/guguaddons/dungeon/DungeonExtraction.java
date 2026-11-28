@@ -130,7 +130,7 @@ public final class DungeonExtraction {
             player.displayClientMessage(Component.translatable("message.guguaddons.expedition.extract.channeling",
                     Mth.ceil((total - progress) / 20.0F)).withStyle(ChatFormatting.GREEN), true);
         }
-        DungeonMobs.onChannelTick(player, run, progress);
+        DungeonMobs.onChannelTick(player, run, point, progress, now);
     }
 
     private static Component lockedHint(ExtractionPoint point, long runTicks, RunParams params) {

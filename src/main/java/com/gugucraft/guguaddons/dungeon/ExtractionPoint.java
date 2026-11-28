@@ -37,6 +37,9 @@ public final class ExtractionPoint {
     private final Condition condition;
     private final int timedOffset;
     private boolean unlocked;
+    // Extraction waves (D7). Not saved: a server restart settles every run anyway.
+    private long waveStart = Long.MIN_VALUE;
+    private boolean secondWave;
 
     public ExtractionPoint(BlockPos pos, Condition condition, int timedOffset) {
         this.pos = pos.immutable();
@@ -58,6 +61,25 @@ public final class ExtractionPoint {
 
     void unlock() {
         unlocked = true;
+    }
+
+    /** Starts a wave cycle at game time {@code now}, unless the last one began less than {@code cooldown} ago. */
+    boolean tryStartWave(long now, long cooldown) {
+        if (waveStart != Long.MIN_VALUE && now - waveStart < cooldown) {
+            return false;
+        }
+        waveStart = now;
+        secondWave = false;
+        return true;
+    }
+
+    /** The current cycle's second (halfway) wave: once per cycle, and only while the cycle lasts. */
+    boolean trySecondWave(long now, long cooldown) {
+        if (waveStart == Long.MIN_VALUE || secondWave || now - waveStart >= cooldown) {
+            return false;
+        }
+        secondWave = true;
+        return true;
     }
 
     /** Whether the point accepts extraction at the given run time (ticks since start). */

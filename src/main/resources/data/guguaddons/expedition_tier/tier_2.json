@@ -32,6 +32,7 @@
     "roaming_max": 8,
     "roaming_interval_seconds": 30,
     "extraction_wave_mobs": 2,
+    "extraction_wave_cooldown_seconds": 60,
     "reveal_time": 1.0,
     "paid_extraction_price": 1000,
     "tinkers_tier_min": 2,
