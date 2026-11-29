@@ -246,6 +246,7 @@
   "message.guguaddons.expedition.rule.break": "这里只能挖副本矿石，而且要用匠魂工具。",
   "message.guguaddons.expedition.rule.place": "这里只能放照明方块。",
   "message.guguaddons.expedition.rule.item": "这件物品不能在副本里使用。",
+  "message.guguaddons.expedition.rule.map": "副本里不能使用地图。",
   "block.guguaddons.marker_container": "标记：容器",
   "block.guguaddons.marker_ore": "标记：矿石",
   "block.guguaddons.marker_extraction": "标记：撤离点",

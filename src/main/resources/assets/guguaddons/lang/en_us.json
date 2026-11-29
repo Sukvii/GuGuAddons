@@ -246,6 +246,7 @@
   "message.guguaddons.expedition.rule.break": "Only expedition ores can be mined here, with a Tinkers' tool.",
   "message.guguaddons.expedition.rule.place": "Only light sources can be placed here.",
   "message.guguaddons.expedition.rule.item": "This item can't be used on an expedition.",
+  "message.guguaddons.expedition.rule.map": "Maps don't work inside the expedition.",
   "block.guguaddons.marker_container": "Marker: Container",
   "block.guguaddons.marker_ore": "Marker: Ore",
   "block.guguaddons.marker_extraction": "Marker: Extraction Point",
