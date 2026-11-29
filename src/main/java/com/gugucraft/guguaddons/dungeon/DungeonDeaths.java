@@ -36,7 +36,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 @EventBusSubscriber(modid = GuGuAddons.MODID)
 public final class DungeonDeaths {
     /** Death in progress: from LivingDeathEvent to LivingDropsEvent of the same player. */
-    private record Pending(int runId, Map<ItemStack, Integer> slots, boolean timeout) {
+    private record Pending(int runId, Map<ItemStack, Integer> slots, boolean timeout, List<ItemStack> pocket) {
     }
 
     private static final Map<ServerPlayer, Pending> PENDING = new WeakHashMap<>();
@@ -64,7 +64,9 @@ public final class DungeonDeaths {
             }
         }
         boolean timeout = event.getSource().is(DungeonDimension.TIMEOUT_DAMAGE);
-        PENDING.put(player, new Pending(run.id(), slots, timeout));
+        // The safe pocket is kept: out before Curios and the body see it, back with the brought-in items.
+        List<ItemStack> pocket = DungeonCarry.takePocket(player);
+        PENDING.put(player, new Pending(run.id(), slots, timeout, pocket));
     }
 
     @SubscribeEvent
@@ -85,13 +87,19 @@ public final class DungeonDeaths {
         if (pending == null) {
             return;
         }
+        DeathStash stash = DeathStash.empty();
+        for (ItemStack kept : pending.pocket()) {
+            stash.add(-1, kept);
+        }
         DungeonRun run = DungeonSavedData.get(player.server).run(pending.runId());
         RunMember member = run == null ? null : run.member(player.getUUID());
         if (member == null || !member.isInside()) {
+            if (!stash.isEmpty()) {
+                player.setData(ModAttachments.DUNGEON_DEATH_STASH.get(), stash);
+            }
             return;
         }
 
-        DeathStash stash = DeathStash.empty();
         List<ItemStack> extraLoot = new ArrayList<>();
         Iterator<ItemEntity> it = event.getDrops().iterator();
         while (it.hasNext()) {

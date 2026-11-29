@@ -61,6 +61,7 @@ public class GuGuAddons {
         com.gugucraft.guguaddons.registry.ModMenus.register(modEventBus);
         com.gugucraft.guguaddons.registry.ModRecipes.register(modEventBus);
         modEventBus.addListener(ModCapabilities::registerCapabilities);
+        modEventBus.addListener(com.gugucraft.guguaddons.registry.ModDataMaps::register);
 
         ModCreativeModeTabs.register(modEventBus); // Postponed to next version
         modEventBus.addListener(ConfigSyncNetwork::registerPayloads);
@@ -75,6 +76,9 @@ public class GuGuAddons {
     private void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             ModStats.init();
+            if (ModList.get().isLoaded("curios")) {
+                com.gugucraft.guguaddons.compat.curios.SafePocketSlot.registerValidator();
+            }
             ChunkClaimEconomyHandler.init();
             if (ModList.get().isLoaded("deeperdarker")) {
                 var portal = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("deeperdarker", "otherside_portal"));

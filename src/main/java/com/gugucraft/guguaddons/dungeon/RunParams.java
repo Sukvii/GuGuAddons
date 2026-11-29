@@ -56,6 +56,20 @@ public final class RunParams {
     public static final String BOSS_HEALTH = "boss_health";
     public static final String BOSS_DAMAGE = "boss_damage";
     public static final String PERMIT_CAPACITY = "permit_capacity";
+    /** Loot weight a player can carry before {@link #LOAD_SLOW_START} counts (D14). */
+    public static final String CARRY_CAPACITY = "carry_capacity";
+    /** Extra capacity per level of the load-bearing armor modifier. */
+    public static final String CARRY_CAPACITY_PER_LEVEL = "carry_capacity_per_level";
+    /** Weight of one loot item that has no entry in the expedition_weight data map. */
+    public static final String LOOT_WEIGHT_DEFAULT = "loot_weight_default";
+    /** Share of the capacity from which the player slows down. */
+    public static final String LOAD_SLOW_START = "load_slow_start";
+    /** Speed lost at exactly full load (0.2 = 20 % slower), reached linearly from the start. */
+    public static final String LOAD_SLOW_FULL = "load_slow_full";
+    /** Speed lost when overloaded; overloaded players also cannot sprint. */
+    public static final String LOAD_SLOW_OVERLOADED = "load_slow_overloaded";
+    /** Safe pocket slots (loot kept on death) given for the run. */
+    public static final String SAFE_POCKET_SLOTS = "safe_pocket_slots";
 
     public static final String[] RINGS = { "inner", "middle", "outer" };
     public static final String[] CONTAINER_KINDS = { "supply", "armory", "valuables", "safe" };
@@ -103,6 +117,13 @@ public final class RunParams {
         DEFAULTS.put(BOSS_HEALTH, 8.0D);
         DEFAULTS.put(BOSS_DAMAGE, 1.5D);
         DEFAULTS.put(PERMIT_CAPACITY, 2.0D);
+        DEFAULTS.put(CARRY_CAPACITY, 60.0D);
+        DEFAULTS.put(CARRY_CAPACITY_PER_LEVEL, 10.0D);
+        DEFAULTS.put(LOOT_WEIGHT_DEFAULT, 1.0D);
+        DEFAULTS.put(LOAD_SLOW_START, 0.5D);
+        DEFAULTS.put(LOAD_SLOW_FULL, 0.2D);
+        DEFAULTS.put(LOAD_SLOW_OVERLOADED, 0.35D);
+        DEFAULTS.put(SAFE_POCKET_SLOTS, 1.0D);
     }
 
     private int tier;

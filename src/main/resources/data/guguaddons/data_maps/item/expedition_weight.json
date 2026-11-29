@@ -1,0 +1,11 @@
+{
+  "values": {
+    "#c:ores": { "weight": 4 },
+    "#c:raw_materials": { "weight": 3 },
+    "#c:storage_blocks": { "weight": 9 },
+    "#c:ingots": { "weight": 1 },
+    "#c:gems": { "weight": 1 },
+    "#c:dusts": { "weight": 0.5 },
+    "#c:nuggets": { "weight": 0.1 }
+  }
+}

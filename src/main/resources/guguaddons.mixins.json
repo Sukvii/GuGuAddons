@@ -38,6 +38,7 @@
   ],
   "client": [
     "dungeon.SkeletonModelMixin",
+    "dungeon.LocalPlayerSprintMixin",
     "arsnouveau.ScryEventsMixin",
     "emi.EmiRecipesMixin",
     "emi.EmiRecipeManagerMixin",

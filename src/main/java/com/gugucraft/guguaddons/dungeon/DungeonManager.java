@@ -28,6 +28,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -149,6 +150,7 @@ public final class DungeonManager {
             player.sendSystemMessage(Component.translatable("message.guguaddons.expedition.start.entered",
                     formatTime(params.durationTicks())).withStyle(ChatFormatting.GOLD));
             DungeonNetwork.sendState(player, run, now);
+            DungeonCarry.enter(player, run);
         }
         return run;
     }
@@ -210,6 +212,9 @@ public final class DungeonManager {
                 continue;
             }
             DungeonExtraction.tickChannel(data, run, member, player, now);
+            if (now % 10L == 0L) {
+                DungeonCarry.tick(player, run);
+            }
         }
     }
 
@@ -224,6 +229,7 @@ public final class DungeonManager {
         player.awardStat(ModStats.DUNGEON_EXTRACTIONS.get());
         DungeonNetwork.sendClear(player);
         member.returnPoint().teleport(player);
+        DungeonCarry.leave(player);
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS,
                 0.8F, 1.0F);
         player.sendSystemMessage(Component.translatable("message.guguaddons.expedition.extract.success")
@@ -280,12 +286,14 @@ public final class DungeonManager {
     private static void abandon(DungeonSavedData data, DungeonRun run, RunMember member, ServerPlayer player,
             boolean timeout) {
         InventoryBackups.create(player, InventoryBackups.Kind.DEATH);
+        List<ItemStack> pocket = DungeonCarry.takePocket(player);
         CarriedItems.processPlayer(player, CarriedItems.takeLootOf(run.id()), ignored -> {
         });
         onMemberDied(run, member, player, timeout);
         if (DungeonDimension.is(player.level())) {
             member.returnPoint().teleport(player);
         }
+        DungeonCarry.give(player, pocket);
         player.sendSystemMessage(Component.translatable("message.guguaddons.expedition.death.loot_lost")
                 .withStyle(ChatFormatting.RED));
     }
@@ -364,6 +372,7 @@ public final class DungeonManager {
             CarriedItems.processPlayer(player, CarriedItems::clearAll, ignored -> {
             });
             ReturnPoint.teleportToWorldSpawn(player);
+            DungeonCarry.leave(player);
         }
     }
 
@@ -371,6 +380,8 @@ public final class DungeonManager {
         InventoryBackups.create(player, settlement.outcome() == PendingSettlement.Outcome.EXTRACTED
                 ? InventoryBackups.Kind.EXTRACT
                 : InventoryBackups.Kind.DEATH);
+        // The pocket survives either outcome: out first, so a death settlement does not take its loot.
+        List<ItemStack> pocket = DungeonCarry.takePocket(player);
         if (settlement.outcome() == PendingSettlement.Outcome.EXTRACTED) {
             CarriedItems.processPlayer(player, CarriedItems::clearAll, ignored -> {
             });
@@ -389,6 +400,7 @@ public final class DungeonManager {
         if (DungeonDimension.is(player.level()) && !player.isDeadOrDying()) {
             settlement.returnPoint().teleport(player);
         }
+        DungeonCarry.give(player, pocket);
         GuGuAddons.LOGGER.info("Applied pending {} settlement of dungeon run {} to {}", settlement.outcome(),
                 settlement.runId(), player.getGameProfile().getName());
     }

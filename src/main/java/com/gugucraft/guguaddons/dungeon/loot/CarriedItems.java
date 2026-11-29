@@ -81,6 +81,36 @@ public final class CarriedItems {
         }
     }
 
+    /** Visits every stack the player carries, containers' contents included, without changing anything. */
+    public static void forEach(ServerPlayer player, Consumer<ItemStack> visitor) {
+        Inventory inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            visit(inventory.getItem(i), visitor, 1);
+        }
+        IItemHandler curios = player.getCapability(CURIOS_ITEM_HANDLER);
+        if (curios != null) {
+            for (int slot = 0; slot < curios.getSlots(); slot++) {
+                visit(curios.getStackInSlot(slot), visitor, 1);
+            }
+        }
+    }
+
+    private static void visit(ItemStack stack, Consumer<ItemStack> visitor, int depth) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        visitor.accept(stack);
+        if (depth > MAX_DEPTH) {
+            return;
+        }
+        IItemHandler handler = stack.getCapability(Capabilities.ItemHandler.ITEM);
+        if (handler != null) {
+            for (int slot = 0; slot < handler.getSlots(); slot++) {
+                visit(handler.getStackInSlot(slot), visitor, depth + 1);
+            }
+        }
+    }
+
     /**
      * Applies the policy to the contents of a container item (not to the item itself). The stack may be modified in
      * place.

@@ -1,0 +1,9 @@
+{
+  "size": 0,
+  "order": 900,
+  "icon": "curios:slot/empty_curio_slot",
+  "add_cosmetic": false,
+  "render_toggle": false,
+  "drop_rule": "ALWAYS_KEEP",
+  "validators": ["guguaddons:safe_pocket"]
+}

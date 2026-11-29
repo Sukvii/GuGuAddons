@@ -74,6 +74,12 @@ repositories {
     }
     maven { url = "https://maven.ftb.dev/releases" }
     maven {
+        url = "https://maven.theillusivec4.top/" // Curios API
+        content {
+            includeGroup("top.theillusivec4.curios")
+        }
+    }
+    maven {
         url = "https://jm.gserv.me/repository/maven-public/" // JourneyMap API
         content {
             includeGroup("info.journeymap")
@@ -218,6 +224,8 @@ dependencies {
     // EMI
     implementation "dev.emi:emi-neoforge:${emi_version}"
     compileOnly("maven.modrinth:ars-nouveau:5.13.3") { transitive = false }
+    // Curios is in the pack but optional here: only compat/curios touches its API (expedition safe pocket)
+    compileOnly("top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api") { transitive = false }
     // JourneyMap is not in the pack; its API only lets the dungeon switch off a player's own copy (compat/journeymap)
     compileOnly("info.journeymap:journeymap-api-neoforge:2.0.0-1.21.1-SNAPSHOT") { transitive = false }
     compileOnly 'curse.maven:multiblocked2-1104057:8859279' // MBD2 21.1.2

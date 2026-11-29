@@ -1,5 +1,6 @@
 package com.gugucraft.guguaddons.compat.tconstruct;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
@@ -7,6 +8,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 import com.gugucraft.guguaddons.GuGuAddons;
+import com.gugucraft.guguaddons.dungeon.DungeonTags;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -118,6 +120,43 @@ public final class TinkersBridge {
         }
         CompoundTag stats = data.copyTag().getCompound("tic_stats");
         return stats.contains(stat) ? stats.getFloat(stat) : fallback;
+    }
+
+    private static boolean modifiersResolved;
+    private static Method getModifierLevel;
+    private static Constructor<?> modifierId;
+
+    /** Level of a modifier on a Tinkers' tool or armor piece; 0 if absent, not a Tinkers' item, or no Tinkers. */
+    public static int modifierLevel(ItemStack stack, ResourceLocation modifier) {
+        if (stack.isEmpty() || !stack.is(DungeonTags.TINKERS_MODIFIABLE) || !resolveModifiers()) {
+            return 0;
+        }
+        try {
+            Object tool = toolStackFrom.invoke(null, stack);
+            return (int) getModifierLevel.invoke(tool, modifierId.newInstance(modifier));
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return 0;
+        }
+    }
+
+    private static synchronized boolean resolveModifiers() {
+        if (modifiersResolved) {
+            return getModifierLevel != null;
+        }
+        modifiersResolved = true;
+        if (!resolve()) {
+            return false;
+        }
+        try {
+            Class<?> id = Class.forName("slimeknights.tconstruct.library.modifiers.ModifierId");
+            modifierId = id.getConstructor(ResourceLocation.class);
+            getModifierLevel = Class.forName("slimeknights.tconstruct.library.tools.nbt.ToolStack")
+                    .getMethod("getModifierLevel", id);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            GuGuAddons.LOGGER.info("Tinkers' modifier levels not available ({})", e.toString());
+            getModifierLevel = null;
+        }
+        return getModifierLevel != null;
     }
 
     /** Ticks a full draw of this launcher takes (Tinkers: 20 / draw speed). */

@@ -24,6 +24,19 @@ public final class DungeonNetwork {
         PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
         registrar.playToClient(DungeonStateS2CPayload.TYPE, DungeonStateS2CPayload.STREAM_CODEC,
                 DungeonNetwork::handleState);
+        registrar.playToClient(DungeonLoadS2CPayload.TYPE, DungeonLoadS2CPayload.STREAM_CODEC,
+                DungeonNetwork::handleLoad);
+    }
+
+    private static void handleLoad(DungeonLoadS2CPayload payload, IPayloadContext context) {
+        if (!FMLEnvironment.dist.isClient()) {
+            return;
+        }
+        context.enqueueWork(() -> DungeonClientState.applyLoad(payload));
+    }
+
+    public static void sendLoad(ServerPlayer player, float load, float capacity) {
+        PacketDistributor.sendToPlayer(player, new DungeonLoadS2CPayload(load, capacity));
     }
 
     private static void handleState(DungeonStateS2CPayload payload, IPayloadContext context) {

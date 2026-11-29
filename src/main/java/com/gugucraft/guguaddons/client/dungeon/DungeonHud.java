@@ -1,6 +1,7 @@
 package com.gugucraft.guguaddons.client.dungeon;
 
 import java.util.List;
+import java.util.Locale;
 
 import com.gugucraft.guguaddons.GuGuAddons;
 import com.gugucraft.guguaddons.dungeon.DungeonManager;
@@ -35,6 +36,7 @@ public final class DungeonHud {
     private static final int BAR_W = 122;
     private static final int BAR_INNER_W = 118;
     private static final int LINE_H = 17;
+    private static final int LOAD_BAR_W = 60;
     private static final String[] ARROWS = { "\u2191", "\u2197", "\u2192", "\u2198", "\u2193", "\u2199",
             "\u2190", "\u2196" };
 
@@ -42,6 +44,12 @@ public final class DungeonHud {
     private static final String[] CONDITION_KEYS = { "open", "switch", "keycard", "timed" };
 
     private DungeonHud() {
+    }
+
+    /** Whole numbers without decimals, others with one. */
+    private static String number(float value) {
+        return value == Math.rint(value) ? String.valueOf((int) value)
+                : String.format(Locale.ROOT, "%.1f", value);
     }
 
     private static ResourceLocation texture(String name) {
@@ -101,6 +109,23 @@ public final class DungeonHud {
             Component line = Component.translatable("hud.guguaddons.expedition.extraction_point", i + 1,
                     Component.literal(arrow), distance, status);
             graphics.drawString(font, line, x + 18, y + 4, color, true);
+            y += LINE_H;
+        }
+
+        float load = DungeonClientState.load();
+        if (load >= 0.0F) {
+            float capacity = DungeonClientState.capacity();
+            float ratio = load / capacity;
+            int color = ratio > 1.0F ? 0xFF5555 : ratio > 0.5F ? 0xFFD080 : 0xFFFFFF;
+            Component line = Component.translatable(ratio > 1.0F ? "hud.guguaddons.expedition.load.overloaded"
+                    : "hud.guguaddons.expedition.load", number(load), number(capacity));
+            graphics.drawString(font, line, x + 18, y + 4, color, true);
+            int barTop = y + 14;
+            graphics.fill(x + 18, barTop, x + 18 + LOAD_BAR_W, barTop + 2, 0x80000000);
+            int fill = Mth.clamp(Mth.floor(LOAD_BAR_W * ratio), 0, LOAD_BAR_W);
+            if (fill > 0) {
+                graphics.fill(x + 18, barTop, x + 18 + fill, barTop + 2, 0xFF000000 | color);
+            }
             y += LINE_H;
         }
 
