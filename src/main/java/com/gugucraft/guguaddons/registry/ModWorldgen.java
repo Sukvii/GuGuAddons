@@ -25,6 +25,9 @@ public final class ModWorldgen {
             .register("expedition_markers", () -> () -> MarkerProcessor.CODEC);
     public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<com.gugucraft.guguaddons.dungeon.gen.PaletteProcessor>> PALETTE_PROCESSOR = PROCESSORS
             .register("expedition_palette", () -> () -> com.gugucraft.guguaddons.dungeon.gen.PaletteProcessor.CODEC);
+    public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<com.gugucraft.guguaddons.dungeon.gen.RotationFixProcessor>> ROTATION_FIX_PROCESSOR = PROCESSORS
+            .register("expedition_rotation_fix",
+                    () -> () -> com.gugucraft.guguaddons.dungeon.gen.RotationFixProcessor.CODEC);
 
     private ModWorldgen() {
     }

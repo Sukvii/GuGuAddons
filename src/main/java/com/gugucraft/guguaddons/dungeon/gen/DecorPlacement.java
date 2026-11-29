@@ -66,7 +66,8 @@ public final class DecorPlacement {
                     .setKnownShape(true)
                     .setFinalizeEntities(true)
                     .addProcessor(new PaletteProcessor(layout, piece.ring()))
-                    .addProcessor(new MarkerProcessor(layout, piece, rotation));
+                    .addProcessor(new MarkerProcessor(layout, piece, rotation))
+                    .addProcessor(RotationFixProcessor.INSTANCE);
             decor.placeInWorld(level, zero, zero, settings, placeRandom, Block.UPDATE_CLIENTS);
         }
     }

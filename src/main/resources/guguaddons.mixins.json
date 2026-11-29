@@ -10,6 +10,7 @@
     "create.CrushingWheelBlockMixin",
     "create.CrushingWheelControllerBlockEntityMixin",
     "create.DeployerBlockEntityMixin",
+    "create.GirderBlockMixin",
     "create.ItemDrainBlockEntityMixin",
     "create.ManualApplicationRecipeMixin",
     "create.MechanicalCrafterBlockEntityMixin",

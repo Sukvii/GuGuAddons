@@ -79,7 +79,8 @@ public class ExpeditionChunkGenerator extends ChunkGenerator {
                     .setKnownShape(true)
                     .setFinalizeEntities(true)
                     .addProcessor(new PaletteProcessor(layout, piece.ring()))
-                    .addProcessor(new MarkerProcessor(layout, piece, piece.rotation()));
+                    .addProcessor(new MarkerProcessor(layout, piece, piece.rotation()))
+                    .addProcessor(RotationFixProcessor.INSTANCE);
             template.placeInWorld(level, piece.zero(), piece.zero(), settings, random, Block.UPDATE_CLIENTS);
             DecorPlacement.place(level, layout, piece, template, chunkBox);
         }
