@@ -11,6 +11,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 
 import com.gugucraft.guguaddons.GuGuAddons;
+import com.gugucraft.guguaddons.dungeon.gen.ActiveLayouts;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -24,7 +25,14 @@ public final class DungeonSavedData extends SavedData {
     private static final String DATA_NAME = "guguaddons_expedition";
 
     private int nextRunId = 1;
+    /**
+     * Slot numbering goes on across wipes. A player who logged out inside a run logs back in at that run's slot,
+     * and the chunks loaded around them then are generated empty (no layout is active): the next run must not get
+     * that slot.
+     */
     private int nextSlot = 0;
+    /** Slots handed out since the dimension was last wiped; their chunks may already be generated. */
+    private int slotsSinceWipe = 0;
     private final Map<Integer, DungeonRun> runs = new LinkedHashMap<>();
     private final Map<UUID, PendingSettlement> pending = new HashMap<>();
     /** Player -> run they are INSIDE. Derived from {@link #runs}, not saved. */
@@ -41,7 +49,8 @@ public final class DungeonSavedData extends SavedData {
     private static DungeonSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
         DungeonSavedData data = new DungeonSavedData();
         data.nextRunId = Math.max(1, tag.getInt("NextRunId"));
-        data.nextSlot = Math.max(0, tag.getInt("NextSlot"));
+        data.nextSlot = Math.floorMod(tag.getInt("NextSlot"), DungeonDimension.SLOT_COUNT);
+        data.slotsSinceWipe = Math.max(0, tag.getInt("SlotsSinceWipe"));
         // Each record is read on its own: one broken record must not take the others (or the whole file) with it.
         ListTag runs = tag.getList("Runs", Tag.TAG_COMPOUND);
         for (int i = 0; i < runs.size(); i++) {
@@ -76,6 +85,7 @@ public final class DungeonSavedData extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("NextRunId", nextRunId);
         tag.putInt("NextSlot", nextSlot);
+        tag.putInt("SlotsSinceWipe", slotsSinceWipe);
         ListTag runList = new ListTag();
         for (DungeonRun run : runs.values()) {
             runList.add(run.save());
@@ -98,19 +108,27 @@ public final class DungeonSavedData extends SavedData {
         return id;
     }
 
-    /** Returns a fresh slot, or -1 if every slot of this server session is used. */
+    /**
+     * Returns a slot in which no chunk has been generated since the dimension was last wiped, or -1 if every slot
+     * was handed out since then. Chunks only get a run's rooms if its layout is active while they generate, and
+     * they are never generated again, so a slot whose chunks were generated without a layout would leave holes.
+     */
     public int allocateSlot() {
-        if (nextSlot >= DungeonDimension.SLOT_COUNT) {
-            return -1;
+        while (slotsSinceWipe < DungeonDimension.SLOT_COUNT) {
+            int slot = nextSlot;
+            nextSlot = (nextSlot + 1) % DungeonDimension.SLOT_COUNT;
+            slotsSinceWipe++;
+            setDirty();
+            if (!ActiveLayouts.generatedWithoutLayout(slot)) {
+                return slot;
+            }
         }
-        int slot = nextSlot++;
-        setDirty();
-        return slot;
+        return -1;
     }
 
-    /** Called after the dungeon dimension was wiped: all slots are free again. */
-    public void resetSlots() {
-        nextSlot = 0;
+    /** Called after the dungeon dimension was wiped: every slot is empty again (the numbering goes on). */
+    public void onDimensionWiped() {
+        slotsSinceWipe = 0;
         setDirty();
     }
 

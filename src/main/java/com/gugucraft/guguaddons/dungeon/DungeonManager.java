@@ -407,7 +407,7 @@ public final class DungeonManager {
             GuGuAddons.LOGGER.info("Dungeon run {} was open at shutdown; settled as extraction", run.id());
         }
         if (dimensionWiped) {
-            data.resetSlots();
+            data.onDimensionWiped();
         }
     }
 

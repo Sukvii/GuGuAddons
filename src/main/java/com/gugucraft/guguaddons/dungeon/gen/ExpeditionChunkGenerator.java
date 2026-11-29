@@ -54,9 +54,11 @@ public class ExpeditionChunkGenerator extends ChunkGenerator {
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
         ChunkPos chunkPos = chunk.getPos();
-        RunLayout layout = ActiveLayouts.get(DungeonDimension.slotAt(chunkPos.getMiddleBlockX(),
-                chunkPos.getMiddleBlockZ()));
+        int slot = DungeonDimension.slotAt(chunkPos.getMiddleBlockX(), chunkPos.getMiddleBlockZ());
+        RunLayout layout = ActiveLayouts.get(slot);
         if (layout == null) {
+            // e.g. a player logging in where their run used to be: this chunk stays empty, keep runs out of the slot
+            ActiveLayouts.markGeneratedWithoutLayout(slot);
             return;
         }
         BoundingBox chunkBox = new BoundingBox(chunkPos.getMinBlockX(), level.getMinBuildHeight(),
