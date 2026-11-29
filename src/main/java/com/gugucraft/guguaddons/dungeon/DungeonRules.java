@@ -21,8 +21,10 @@ import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -35,8 +37,8 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
 /**
  * Rules inside the expedition dimension (D2, D9): no player damage to players, only expedition ores can be broken
  * (with a Tinkers' tool), only light sources can be placed, no terrain changes by tools, explosions or mobs, and
- * no entity-placing items. Creative-mode operators are exempt so rooms can be edited and inspected. Crafting is
- * blocked in {@code RecipeManagerMixin}; teleports in {@link DungeonEvents}.
+ * no entity-placing items or wrenches. Creative-mode operators are exempt so rooms can be edited and inspected.
+ * Crafting is blocked in {@code RecipeManagerMixin}; teleports in {@link DungeonEvents}.
  */
 @EventBusSubscriber(modid = GuGuAddons.MODID)
 public final class DungeonRules {
@@ -48,7 +50,7 @@ public final class DungeonRules {
     }
 
     /** Creative operators may edit the dungeon. */
-    private static boolean exempt(@Nullable Entity entity) {
+    static boolean exempt(@Nullable Entity entity) {
         return entity instanceof Player player && player.isCreative() && player.hasPermissions(2);
     }
 
@@ -155,6 +157,22 @@ public final class DungeonRules {
         return item instanceof BucketItem || item instanceof HangingEntityItem || item instanceof ArmorStandItem
                 || item instanceof BoatItem || item instanceof MinecartItem || item instanceof SpawnEggItem
                 || item instanceof EndCrystalItem;
+    }
+
+    /**
+     * Wrenches are not used on blocks at all. Create's wrench turns and dismantles blocks, and some of it never asks
+     * the break rules: sneak-wrenching a block in {@code create:wrench_pickup} (Create's bars, industrial iron,
+     * redstone lamps...) puts the drops into the inventory first, and NeoForge only rolls the block back afterwards,
+     * which duplicated the block. Runs first so Create's handler for other mods' wrenches never sees the click.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onWrenchBlock(PlayerInteractEvent.RightClickBlock event) {
+        Player player = event.getEntity();
+        if (inDungeon(player.level()) && !exempt(player) && event.getItemStack().is(Tags.Items.TOOLS_WRENCH)) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.FAIL);
+            deny(player, "message.guguaddons.expedition.rule.item");
+        }
     }
 
     @SubscribeEvent
