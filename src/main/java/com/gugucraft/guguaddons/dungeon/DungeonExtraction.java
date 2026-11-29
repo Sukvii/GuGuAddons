@@ -25,7 +25,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -130,10 +129,6 @@ public final class DungeonExtraction {
             DungeonNetwork.sendState(player, run, now);
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE,
                     SoundSource.PLAYERS, 0.6F, 1.4F);
-        }
-        if (progress % 20 == 1) {
-            player.displayClientMessage(Component.translatable("message.guguaddons.expedition.extract.channeling",
-                    Mth.ceil((total - progress) / 20.0F)).withStyle(ChatFormatting.GREEN), true);
         }
         DungeonMobs.onChannelTick(player, run, point, progress, now);
     }

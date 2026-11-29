@@ -197,7 +197,6 @@
   "message.guguaddons.expedition.start.failed": "副本生成失败，请联系管理员。",
   "message.guguaddons.expedition.start.no_dimension": "副本维度缺失，请联系管理员。",
   "message.guguaddons.expedition.start.no_slot": "副本空间已用尽，服务器重启后才能开新局。",
-  "message.guguaddons.expedition.extract.channeling": "撤离中……还需 %s 秒（不要离开撤离点）",
   "message.guguaddons.expedition.extract.interrupted": "撤离中断。",
   "message.guguaddons.expedition.extract.success": "撤离成功！本局收获已归你所有。",
   "message.guguaddons.expedition.extract.teammate": "%s 已撤离。",

@@ -197,7 +197,6 @@
   "message.guguaddons.expedition.start.failed": "The expedition could not be prepared. Please tell an administrator.",
   "message.guguaddons.expedition.start.no_dimension": "The expedition dimension is missing. Please tell an administrator.",
   "message.guguaddons.expedition.start.no_slot": "No room for another expedition until the next server restart.",
-  "message.guguaddons.expedition.extract.channeling": "Extracting... %s s (stay on the point)",
   "message.guguaddons.expedition.extract.interrupted": "Extraction interrupted.",
   "message.guguaddons.expedition.extract.success": "Extraction successful! Everything you found is now yours.",
   "message.guguaddons.expedition.extract.teammate": "%s has extracted.",
