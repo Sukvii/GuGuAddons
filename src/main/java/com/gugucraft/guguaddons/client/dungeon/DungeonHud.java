@@ -30,6 +30,7 @@ public final class DungeonHud {
     private static final ResourceLocation POINT_OPEN = texture("hud_extraction_open");
     private static final ResourceLocation POINT_CONDITIONAL = texture("hud_extraction_conditional");
     private static final ResourceLocation POINT_CLOSED = texture("hud_extraction_closed");
+    private static final ResourceLocation LOAD_ICON = texture("hud_load");
     /** Top half: empty bar; bottom half: its fill. */
     private static final ResourceLocation CHANNEL_BAR = texture("hud_channel_bar");
     private static final int TIMER_W = 68;
@@ -119,6 +120,7 @@ public final class DungeonHud {
             int color = ratio > 1.0F ? 0xFF5555 : ratio > 0.5F ? 0xFFD080 : 0xFFFFFF;
             Component line = Component.translatable(ratio > 1.0F ? "hud.guguaddons.expedition.load.overloaded"
                     : "hud.guguaddons.expedition.load", number(load), number(capacity));
+            graphics.blit(LOAD_ICON, x, y, 0, 0, 16, 16, 16, 16);
             graphics.drawString(font, line, x + 18, y + 4, color, true);
             int barTop = y + 14;
             graphics.fill(x + 18, barTop, x + 18 + LOAD_BAR_W, barTop + 2, 0x80000000);
