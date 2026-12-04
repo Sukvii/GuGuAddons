@@ -42,7 +42,8 @@
     "arsnouveau.ScryEventsMixin",
     "emi.EmiRecipesMixin",
     "emi.EmiRecipeManagerMixin",
-    "emi.EMIRemoveEntriesKubeEventMixin"
+    "emi.EMIRemoveEntriesKubeEventMixin",
+    "curios.CuriosTooltipSlotsMixin"
   ],
   "injectors": {
     "defaultRequire": 1
