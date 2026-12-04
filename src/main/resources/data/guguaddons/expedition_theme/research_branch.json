@@ -407,54 +407,70 @@
     "small": [
       {
         "template": "guguaddons:expedition/research_branch/decor/small/desk",
-        "weight": 3
+        "weight": 6
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/small/desk_b",
-        "weight": 3
+        "weight": 6
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/small/crates",
-        "weight": 4
+        "weight": 8
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/small/crates_b",
-        "weight": 4
+        "weight": 8
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/small/supply_shelf",
-        "weight": 2
+        "weight": 4
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/small/supply_shelf_b",
-        "weight": 2
+        "weight": 4
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/small/pipe_riser",
-        "weight": 2
+        "weight": 4
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/small/pipe_riser_b",
-        "weight": 2
+        "weight": 4
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/small/plant",
-        "weight": 1,
+        "weight": 4,
         "random_rotation": true
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/small/plant_b",
-        "weight": 1,
+        "weight": 4,
         "random_rotation": true
       },
       {
-        "weight": 4
+        "template": "guguaddons:expedition/research_branch/decor/small/arm_station",
+        "weight": 6
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/small/arm_station_b",
+        "weight": 6
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/small/canister_stack",
+        "weight": 6
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/small/canister_stack_b",
+        "weight": 6
+      },
+      {
+        "weight": 1
       }
     ],
     "medium": [
       {
         "template": "guguaddons:expedition/research_branch/decor/medium/lab_bench",
-        "weight": 3,
+        "weight": 6,
         "rings": [
           "middle",
           "outer"
@@ -462,7 +478,7 @@
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/medium/lab_bench_b",
-        "weight": 3,
+        "weight": 6,
         "rings": [
           "middle",
           "outer"
@@ -470,7 +486,7 @@
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/medium/table",
-        "weight": 3,
+        "weight": 6,
         "random_rotation": true,
         "rings": [
           "inner",
@@ -479,7 +495,7 @@
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/medium/table_b",
-        "weight": 3,
+        "weight": 6,
         "random_rotation": true,
         "rings": [
           "inner",
@@ -488,25 +504,25 @@
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/medium/bookshelves",
-        "weight": 3
+        "weight": 6
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/medium/bookshelves_b",
-        "weight": 3
+        "weight": 6
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/medium/machine",
-        "weight": 2,
+        "weight": 4,
         "random_rotation": true
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/medium/machine_b",
-        "weight": 2,
+        "weight": 4,
         "random_rotation": true
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/medium/debris",
-        "weight": 2,
+        "weight": 4,
         "random_rotation": true,
         "rings": [
           "middle",
@@ -515,7 +531,7 @@
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/medium/debris_b",
-        "weight": 2,
+        "weight": 4,
         "random_rotation": true,
         "rings": [
           "middle",
@@ -523,23 +539,43 @@
         ]
       },
       {
-        "weight": 2
+        "template": "guguaddons:expedition/research_branch/decor/medium/assembly_line",
+        "weight": 6,
+        "random_rotation": true
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/medium/assembly_line_b",
+        "weight": 6,
+        "random_rotation": true
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/medium/mini_boiler",
+        "weight": 6,
+        "random_rotation": true
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/medium/mini_boiler_b",
+        "weight": 6,
+        "random_rotation": true
+      },
+      {
+        "weight": 1
       }
     ],
     "large": [
       {
         "template": "guguaddons:expedition/research_branch/decor/large/generator",
-        "weight": 3,
+        "weight": 6,
         "random_rotation": true
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/large/generator_b",
-        "weight": 3,
+        "weight": 6,
         "random_rotation": true
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/large/tank",
-        "weight": 2,
+        "weight": 4,
         "random_rotation": true,
         "rings": [
           "middle",
@@ -548,7 +584,7 @@
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/large/tank_b",
-        "weight": 2,
+        "weight": 4,
         "random_rotation": true,
         "rings": [
           "middle",
@@ -557,17 +593,17 @@
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/large/racks",
-        "weight": 3,
+        "weight": 6,
         "random_rotation": true
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/large/racks_b",
-        "weight": 3,
+        "weight": 6,
         "random_rotation": true
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/large/heap",
-        "weight": 2,
+        "weight": 4,
         "random_rotation": true,
         "rings": [
           "middle",
@@ -576,12 +612,32 @@
       },
       {
         "template": "guguaddons:expedition/research_branch/decor/large/heap_b",
-        "weight": 2,
+        "weight": 4,
         "random_rotation": true,
         "rings": [
           "middle",
           "outer"
         ]
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/large/steam_boiler",
+        "weight": 6,
+        "random_rotation": true
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/large/steam_boiler_b",
+        "weight": 6,
+        "random_rotation": true
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/large/arm_sorter",
+        "weight": 6,
+        "random_rotation": true
+      },
+      {
+        "template": "guguaddons:expedition/research_branch/decor/large/arm_sorter_b",
+        "weight": 6,
+        "random_rotation": true
       }
     ]
   },
