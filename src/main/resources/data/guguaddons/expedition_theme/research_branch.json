@@ -28,119 +28,203 @@
   "rooms": [
     {
       "template": "guguaddons:expedition/research_branch/storage_a",
-      "weight": 5,
-      "rings": [
-        "inner",
-        "middle"
-      ]
+      "weight": 4,
+      "rings": ["inner", "middle"]
     },
     {
       "template": "guguaddons:expedition/research_branch/storage_b",
-      "weight": 5,
-      "rings": [
-        "inner",
-        "middle"
-      ]
+      "weight": 4,
+      "rings": ["inner", "middle"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/storage_c",
+      "weight": 4,
+      "rings": ["inner", "middle"]
     },
     {
       "template": "guguaddons:expedition/research_branch/dormitory_a",
       "weight": 4,
-      "rings": [
-        "inner"
-      ]
+      "rings": ["inner"]
     },
     {
       "template": "guguaddons:expedition/research_branch/dormitory_b",
       "weight": 4,
-      "rings": [
-        "inner"
-      ]
+      "rings": ["inner"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/dormitory_c",
+      "weight": 4,
+      "rings": ["inner"]
     },
     {
       "template": "guguaddons:expedition/research_branch/canteen_a",
       "weight": 4,
-      "rings": [
-        "inner"
-      ]
+      "rings": ["inner"]
     },
     {
       "template": "guguaddons:expedition/research_branch/canteen_b",
       "weight": 4,
-      "rings": [
-        "inner"
-      ]
+      "rings": ["inner"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/canteen_c",
+      "weight": 4,
+      "rings": ["inner"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/infirmary_a",
+      "weight": 4,
+      "rings": ["inner", "middle"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/infirmary_b",
+      "weight": 4,
+      "rings": ["inner", "middle"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/auditorium_a",
+      "weight": 4,
+      "rings": ["inner", "middle"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/auditorium_b",
+      "weight": 4,
+      "rings": ["inner", "middle"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/greenhouse_a",
+      "weight": 4,
+      "rings": ["inner", "middle"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/greenhouse_b",
+      "weight": 4,
+      "rings": ["inner", "middle"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/security_a",
+      "weight": 4,
+      "rings": ["inner", "middle"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/security_b",
+      "weight": 4,
+      "rings": ["inner", "middle"]
     },
     {
       "template": "guguaddons:expedition/research_branch/archive_a",
       "weight": 4,
-      "rings": [
-        "middle"
-      ]
+      "rings": ["middle"]
     },
     {
       "template": "guguaddons:expedition/research_branch/archive_b",
       "weight": 4,
-      "rings": [
-        "middle"
-      ]
+      "rings": ["middle"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/archive_c",
+      "weight": 4,
+      "rings": ["middle"]
     },
     {
       "template": "guguaddons:expedition/research_branch/workshop_a",
       "weight": 4,
-      "rings": [
-        "middle"
-      ]
+      "rings": ["middle"]
     },
     {
       "template": "guguaddons:expedition/research_branch/workshop_b",
       "weight": 4,
-      "rings": [
-        "middle"
-      ]
+      "rings": ["middle"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/workshop_c",
+      "weight": 4,
+      "rings": ["middle"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/reactor_a",
+      "weight": 3,
+      "rings": ["middle", "outer"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/reactor_b",
+      "weight": 3,
+      "rings": ["middle", "outer"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/freight_station_a",
+      "weight": 4,
+      "rings": ["middle", "outer"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/freight_station_b",
+      "weight": 4,
+      "rings": ["middle", "outer"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/cold_storage_a",
+      "weight": 4,
+      "rings": ["middle", "outer"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/cold_storage_b",
+      "weight": 4,
+      "rings": ["middle", "outer"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/comms_tower_a",
+      "weight": 3,
+      "rings": ["middle", "outer"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/comms_tower_b",
+      "weight": 3,
+      "rings": ["middle", "outer"]
     },
     {
       "template": "guguaddons:expedition/research_branch/lab_a",
       "weight": 4,
-      "rings": [
-        "outer"
-      ]
+      "rings": ["outer"]
     },
     {
       "template": "guguaddons:expedition/research_branch/lab_b",
       "weight": 4,
-      "rings": [
-        "outer"
-      ]
+      "rings": ["outer"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/lab_c",
+      "weight": 4,
+      "rings": ["outer"]
     },
     {
       "template": "guguaddons:expedition/research_branch/machine_room_a",
       "weight": 3,
-      "rings": [
-        "outer"
-      ]
+      "rings": ["outer"]
     },
     {
       "template": "guguaddons:expedition/research_branch/machine_room_b",
       "weight": 3,
-      "rings": [
-        "outer"
-      ]
+      "rings": ["outer"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/machine_room_c",
+      "weight": 3,
+      "rings": ["outer"]
     },
     {
       "template": "guguaddons:expedition/research_branch/collapsed_mine_a",
       "weight": 3,
-      "rings": [
-        "middle",
-        "outer"
-      ]
+      "rings": ["middle", "outer"]
     },
     {
       "template": "guguaddons:expedition/research_branch/collapsed_mine_b",
       "weight": 3,
-      "rings": [
-        "middle",
-        "outer"
-      ]
+      "rings": ["middle", "outer"]
+    },
+    {
+      "template": "guguaddons:expedition/research_branch/collapsed_mine_c",
+      "weight": 3,
+      "rings": ["middle", "outer"]
     }
   ],
   "extraction_rooms": [
