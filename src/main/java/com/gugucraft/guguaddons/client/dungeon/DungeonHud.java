@@ -20,8 +20,8 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /**
- * Run HUD: time left, direction, distance and state of each extraction point, extraction channel bar. Registered
- * from {@code GuGuAddonsClient}.
+ * Run HUD: time left, direction, distance and state of each extraction point (top left), carried load (bottom
+ * left), extraction channel bar. Registered from {@code GuGuAddonsClient}.
  */
 public final class DungeonHud {
     private static final ResourceLocation LAYER_ID = ResourceLocation.fromNamespaceAndPath(GuGuAddons.MODID,
@@ -38,6 +38,8 @@ public final class DungeonHud {
     private static final int BAR_INNER_W = 118;
     private static final int LINE_H = 17;
     private static final int LOAD_BAR_W = 60;
+    /** Gap between the load line and the screen's left and bottom edges. */
+    private static final int LOAD_MARGIN = 6;
     private static final String[] ARROWS = { "\u2191", "\u2197", "\u2192", "\u2198", "\u2193", "\u2199",
             "\u2190", "\u2196" };
 
@@ -120,15 +122,21 @@ public final class DungeonHud {
             int color = ratio > 1.0F ? 0xFF5555 : ratio > 0.5F ? 0xFFD080 : 0xFFFFFF;
             Component line = Component.translatable(ratio > 1.0F ? "hud.guguaddons.expedition.load.overloaded"
                     : "hud.guguaddons.expedition.load", number(load), number(capacity));
-            graphics.blit(LOAD_ICON, x, y, 0, 0, 16, 16, 16, 16);
-            graphics.drawString(font, line, x + 18, y + 4, color, true);
-            int barTop = y + 14;
-            graphics.fill(x + 18, barTop, x + 18 + LOAD_BAR_W, barTop + 2, 0x80000000);
+            // Bottom-left corner, level with the hotbar; on narrow screens one row up, clear of the offhand slot.
+            int lineW = 18 + Math.max(font.width(line), LOAD_BAR_W);
+            int offhandLeft = graphics.guiWidth() / 2 - 91 - 29;
+            int loadY = graphics.guiHeight() - LOAD_MARGIN - 16;
+            if (LOAD_MARGIN + lineW > offhandLeft - 2) {
+                loadY -= LINE_H + 3;
+            }
+            graphics.blit(LOAD_ICON, LOAD_MARGIN, loadY, 0, 0, 16, 16, 16, 16);
+            graphics.drawString(font, line, LOAD_MARGIN + 18, loadY + 4, color, true);
+            int barTop = loadY + 14;
+            graphics.fill(LOAD_MARGIN + 18, barTop, LOAD_MARGIN + 18 + LOAD_BAR_W, barTop + 2, 0x80000000);
             int fill = Mth.clamp(Mth.floor(LOAD_BAR_W * ratio), 0, LOAD_BAR_W);
             if (fill > 0) {
-                graphics.fill(x + 18, barTop, x + 18 + fill, barTop + 2, 0xFF000000 | color);
+                graphics.fill(LOAD_MARGIN + 18, barTop, LOAD_MARGIN + 18 + fill, barTop + 2, 0xFF000000 | color);
             }
-            y += LINE_H;
         }
 
         float progress = DungeonClientState.channelProgress(deltaTracker.getGameTimeDeltaPartialTick(false));
