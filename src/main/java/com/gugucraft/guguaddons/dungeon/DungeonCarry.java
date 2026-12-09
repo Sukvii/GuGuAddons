@@ -48,6 +48,9 @@ import net.neoforged.neoforge.items.IItemHandler;
 public final class DungeonCarry {
     public static final ResourceLocation LOAD_BEARING = ResourceLocation.fromNamespaceAndPath(GuGuAddons.MODID,
             "load_bearing");
+    /** Armor modifier that sews extra safe pocket slots into the armor (D14): +1 slot per level, pieces add up. */
+    public static final ResourceLocation POCKET_LINING = ResourceLocation.fromNamespaceAndPath(GuGuAddons.MODID,
+            "pocket_lining");
     private static final ResourceLocation SLOWDOWN = ResourceLocation.fromNamespaceAndPath(GuGuAddons.MODID,
             "expedition_load");
     /** Corpse Curios Compat marks curios with their slot on death; pocket items leave the pocket for good. */
@@ -96,11 +99,26 @@ public final class DungeonCarry {
     }
 
     public static float capacity(ServerPlayer player, RunParams params) {
+        return (float) (params.get(RunParams.CARRY_CAPACITY)
+                + armorLevels(player, LOAD_BEARING) * params.get(RunParams.CARRY_CAPACITY_PER_LEVEL));
+    }
+
+    /** Levels of a Tinkers' modifier on all worn armor pieces, added up. */
+    private static int armorLevels(ServerPlayer player, ResourceLocation modifier) {
         int levels = 0;
         for (EquipmentSlot slot : ARMOR) {
-            levels += TinkersBridge.modifierLevel(player.getItemBySlot(slot), LOAD_BEARING);
+            levels += TinkersBridge.modifierLevel(player.getItemBySlot(slot), modifier);
         }
-        return (float) (params.get(RunParams.CARRY_CAPACITY) + levels * params.get(RunParams.CARRY_CAPACITY_PER_LEVEL));
+        return levels;
+    }
+
+    /**
+     * Safe pocket slots for a player entering a run (D14): the run's {@code safe_pocket_slots} (permit modifiers
+     * included) plus the pocket-lining levels of the armor worn on entry, at most {@code safe_pocket_max}.
+     */
+    public static int pocketSlots(ServerPlayer player, RunParams params) {
+        int slots = params.getInt(RunParams.SAFE_POCKET_SLOTS) + armorLevels(player, POCKET_LINING);
+        return Math.max(0, Math.min(params.getInt(RunParams.SAFE_POCKET_MAX), slots));
     }
 
     private static void applySlowdown(ServerPlayer player, float load, float capacity, RunParams params) {
@@ -162,7 +180,7 @@ public final class DungeonCarry {
     /** Opens the pocket at the start of a run. */
     static void enter(ServerPlayer player, DungeonRun run) {
         if (curios()) {
-            SafePocketSlot.open(player, run.params().getInt(RunParams.SAFE_POCKET_SLOTS));
+            SafePocketSlot.open(player, pocketSlots(player, run.params()));
         }
     }
 

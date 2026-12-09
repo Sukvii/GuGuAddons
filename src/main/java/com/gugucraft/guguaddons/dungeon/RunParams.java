@@ -74,8 +74,10 @@ public final class RunParams {
     public static final String LOAD_SLOW_FULL = "load_slow_full";
     /** Speed lost when overloaded; overloaded players also cannot sprint. */
     public static final String LOAD_SLOW_OVERLOADED = "load_slow_overloaded";
-    /** Safe pocket slots (loot kept on death) given for the run. */
+    /** Safe pocket slots (loot kept on death) given for the run, before the pocket-lining armor modifier. */
     public static final String SAFE_POCKET_SLOTS = "safe_pocket_slots";
+    /** Most safe pocket slots a player can have, whatever the permit and the armor add up to (D14). */
+    public static final String SAFE_POCKET_MAX = "safe_pocket_max";
 
     public static final String[] RINGS = { "inner", "middle", "outer" };
     public static final String[] CONTAINER_KINDS = { "supply", "armory", "valuables", "safe" };
@@ -139,6 +141,7 @@ public final class RunParams {
         DEFAULTS.put(LOAD_SLOW_FULL, 0.2D);
         DEFAULTS.put(LOAD_SLOW_OVERLOADED, 0.35D);
         DEFAULTS.put(SAFE_POCKET_SLOTS, 1.0D);
+        DEFAULTS.put(SAFE_POCKET_MAX, 3.0D);
     }
 
     private int tier;

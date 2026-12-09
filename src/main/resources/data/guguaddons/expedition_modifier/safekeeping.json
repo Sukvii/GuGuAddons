@@ -1,0 +1,13 @@
+{
+  "cost": 1,
+  "changes": [
+    {
+      "key": "safe_pocket_slots",
+      "op": "add",
+      "value": 1.0
+    }
+  ],
+  "min_tier": 1,
+  "material": "minecraft:chest",
+  "count": 1
+}
