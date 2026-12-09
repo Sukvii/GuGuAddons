@@ -21,7 +21,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /**
  * Run HUD: time left, direction, distance and state of each extraction point (top left), carried load (bottom
- * left), extraction channel bar. Registered from {@code GuGuAddonsClient}.
+ * left), extraction channel bar (yellow bar and label while a hit holds it). Registered from {@code GuGuAddonsClient}.
  */
 public final class DungeonHud {
     private static final ResourceLocation LAYER_ID = ResourceLocation.fromNamespaceAndPath(GuGuAddons.MODID,
@@ -33,6 +33,8 @@ public final class DungeonHud {
     private static final ResourceLocation LOAD_ICON = texture("hud_load");
     /** Top half: empty bar; bottom half: its fill. */
     private static final ResourceLocation CHANNEL_BAR = texture("hud_channel_bar");
+    /** Same layout, yellow fill: the channel is held by a hit. */
+    private static final ResourceLocation CHANNEL_BAR_PAUSED = texture("hud_channel_bar_paused");
     private static final int TIMER_W = 68;
     private static final int BAR_W = 122;
     private static final int BAR_INNER_W = 118;
@@ -144,12 +146,15 @@ public final class DungeonHud {
             int left = (graphics.guiWidth() - BAR_W) / 2;
             int top = graphics.guiHeight() - 72;
             graphics.blit(CHANNEL_BAR, left, top, 0, 0, BAR_W, 8, BAR_W, 16);
+            boolean paused = DungeonClientState.channelPaused();
             int fill = Mth.clamp(Mth.floor(BAR_INNER_W * progress), 0, BAR_INNER_W);
             if (fill > 0) {
-                graphics.blit(CHANNEL_BAR, left + 2, top + 2, 2, 10, fill, 4, BAR_W, 16);
+                graphics.blit(paused ? CHANNEL_BAR_PAUSED : CHANNEL_BAR, left + 2, top + 2, 2, 10, fill, 4, BAR_W, 16);
             }
-            Component label = Component.translatable("hud.guguaddons.expedition.extracting");
-            graphics.drawCenteredString(font, label, graphics.guiWidth() / 2, top - 11, 0xFFFFFF);
+            // While a hit holds the channel, the label says so in place of "extracting".
+            Component label = Component.translatable(paused ? "hud.guguaddons.expedition.extracting_paused"
+                    : "hud.guguaddons.expedition.extracting");
+            graphics.drawCenteredString(font, label, graphics.guiWidth() / 2, top - 11, paused ? 0xFBCC68 : 0xFFFFFF);
         }
     }
 }

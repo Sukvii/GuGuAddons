@@ -13,10 +13,11 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * HUD state of the receiving player's run. {@code runId == 0} clears the HUD. The client counts the timer and
- * the extraction channel down by itself; the server only resends on changes.
+ * the extraction channel down by itself; the server only resends on changes. {@code channelPaused}: the channel is
+ * held at {@code channelTicks} because the player is being hurt.
  */
 public record DungeonStateS2CPayload(int runId, int remainingTicks, List<Point> extractionPoints,
-        int channelTicks, int channelTotal) implements CustomPacketPayload {
+        int channelTicks, int channelTotal, boolean channelPaused) implements CustomPacketPayload {
 
     /**
      * @param condition {@link com.gugucraft.guguaddons.dungeon.ExtractionPoint.Condition} ordinal
@@ -41,10 +42,11 @@ public record DungeonStateS2CPayload(int runId, int remainingTicks, List<Point> 
                     Point.STREAM_CODEC.apply(ByteBufCodecs.list(16)), DungeonStateS2CPayload::extractionPoints,
                     ByteBufCodecs.VAR_INT, DungeonStateS2CPayload::channelTicks,
                     ByteBufCodecs.VAR_INT, DungeonStateS2CPayload::channelTotal,
+                    ByteBufCodecs.BOOL, DungeonStateS2CPayload::channelPaused,
                     DungeonStateS2CPayload::new);
 
     public static DungeonStateS2CPayload clear() {
-        return new DungeonStateS2CPayload(0, 0, List.of(), 0, 0);
+        return new DungeonStateS2CPayload(0, 0, List.of(), 0, 0, false);
     }
 
     @Override

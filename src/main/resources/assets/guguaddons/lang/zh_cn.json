@@ -229,6 +229,7 @@
   "command.guguaddons.expedition.backup.dead": "%s 处于死亡状态，请在其复活后再恢复。",
   "hud.guguaddons.expedition.extraction_point": "撤离点 %s  %s %s 米  %s",
   "hud.guguaddons.expedition.extracting": "撤离中……",
+  "hud.guguaddons.expedition.extracting_paused": "受到攻击，读条暂停",
   "hud.guguaddons.expedition.load": "负重 %s / %s",
   "hud.guguaddons.expedition.load.overloaded": "负重 %s / %s（超载）",
   "curios.identifier.safe_pocket": "安全口袋",

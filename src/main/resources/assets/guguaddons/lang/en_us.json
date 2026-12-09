@@ -229,6 +229,7 @@
   "command.guguaddons.expedition.backup.dead": "%s is dead. Restore after they respawn.",
   "hud.guguaddons.expedition.extraction_point": "Extraction %s  %s %sm  %s",
   "hud.guguaddons.expedition.extracting": "Extracting...",
+  "hud.guguaddons.expedition.extracting_paused": "Under attack: paused",
   "hud.guguaddons.expedition.load": "Load %s / %s",
   "hud.guguaddons.expedition.load.overloaded": "Load %s / %s (overloaded)",
   "curios.identifier.safe_pocket": "Safe Pocket",

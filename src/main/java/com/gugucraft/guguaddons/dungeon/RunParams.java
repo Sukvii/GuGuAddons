@@ -23,6 +23,8 @@ public final class RunParams {
     public static final String EXTRACTION_CHANNEL_SECONDS = "extraction_channel_seconds";
     public static final String EXTRACTION_RADIUS = "extraction_radius";
     public static final String EXTRACTION_POINTS = "extraction_points";
+    /** How long a hit holds the player's channels (extraction, later reviving), in seconds (D7). */
+    public static final String CHANNEL_HURT_PAUSE_SECONDS = "channel_hurt_pause_seconds";
     public static final String CONDITIONAL_EXTRACTION_CHANCE = "conditional_extraction_chance";
     public static final String TIMED_CYCLE_SECONDS = "timed_cycle_seconds";
     public static final String TIMED_OPEN_SECONDS = "timed_open_seconds";
@@ -81,6 +83,7 @@ public final class RunParams {
         DEFAULTS.put(EXTRACTION_CHANNEL_SECONDS, 10.0D);
         DEFAULTS.put(EXTRACTION_RADIUS, 2.5D);
         DEFAULTS.put(EXTRACTION_POINTS, 3.0D);
+        DEFAULTS.put(CHANNEL_HURT_PAUSE_SECONDS, 1.0D);
         DEFAULTS.put(CONDITIONAL_EXTRACTION_CHANCE, 0.5D);
         DEFAULTS.put(TIMED_CYCLE_SECONDS, 300.0D);
         DEFAULTS.put(TIMED_OPEN_SECONDS, 120.0D);

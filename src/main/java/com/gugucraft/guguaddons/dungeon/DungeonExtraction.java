@@ -1,7 +1,9 @@
 package com.gugucraft.guguaddons.dungeon;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import javax.annotation.Nullable;
@@ -99,6 +101,14 @@ public final class DungeonExtraction {
         }
     }
 
+    /** Players whose started channel is held by {@link ChannelPause}, as last sent to their HUD. */
+    private static final Set<UUID> PAUSED = new HashSet<>();
+
+    /** Whether the player's extraction channel is currently held (for the HUD). */
+    public static boolean isChannelPaused(UUID playerId) {
+        return PAUSED.contains(playerId);
+    }
+
     /** Channel progress of one inside, alive member. */
     static void tickChannel(DungeonSavedData data, DungeonRun run, RunMember member, ServerPlayer player, long now) {
         UUID id = member.playerId();
@@ -107,6 +117,7 @@ public final class DungeonExtraction {
         ExtractionPoint point = pointAt(run, player);
         boolean open = point != null && point.isOpen(runTicks, run.params());
         if (!open) {
+            PAUSED.remove(id);
             if (progress > 0) {
                 run.channelTicks().remove(id);
                 player.displayClientMessage(Component.translatable("message.guguaddons.expedition.extract.interrupted")
@@ -116,6 +127,17 @@ public final class DungeonExtraction {
                 player.displayClientMessage(lockedHint(point, runTicks, run.params()), true);
             }
             return;
+        }
+        // A started channel holds while the player is being hurt; the HUD bar freezes and shows why (no action bar
+        // message: it would sit right on top of the bar).
+        if (progress > 0 && ChannelPause.isPaused(id, now)) {
+            if (PAUSED.add(id)) {
+                DungeonNetwork.sendState(player, run, now);
+            }
+            return;
+        }
+        if (PAUSED.remove(id)) {
+            DungeonNetwork.sendState(player, run, now);
         }
         int total = run.params().extractionChannelTicks();
         progress++;

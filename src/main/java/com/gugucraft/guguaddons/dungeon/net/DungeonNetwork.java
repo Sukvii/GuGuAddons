@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.gugucraft.guguaddons.client.dungeon.DungeonClientState;
+import com.gugucraft.guguaddons.dungeon.DungeonExtraction;
 import com.gugucraft.guguaddons.dungeon.DungeonRun;
 import com.gugucraft.guguaddons.dungeon.ExtractionPoint;
 
@@ -56,7 +57,8 @@ public final class DungeonNetwork {
         }
         int channel = run.channelTicksOf(player.getUUID());
         PacketDistributor.sendToPlayer(player, new DungeonStateS2CPayload(run.id(), run.remainingTicks(now), points,
-                channel, channel > 0 ? run.params().extractionChannelTicks() : 0));
+                channel, channel > 0 ? run.params().extractionChannelTicks() : 0,
+                channel > 0 && DungeonExtraction.isChannelPaused(player.getUUID())));
     }
 
     public static void sendClear(ServerPlayer player) {

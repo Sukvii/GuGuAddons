@@ -23,6 +23,8 @@ public final class DungeonClientState {
     private static long pointsReceivedTick;
     private static long channelStartTick;
     private static int channelTotal;
+    /** Progress the channel is held at while the player is being hurt, or -1 while it runs. */
+    private static int channelHeldAt = -1;
     private static float load;
     private static float capacity;
 
@@ -40,6 +42,7 @@ public final class DungeonClientState {
         pointsReceivedTick = clientTicks;
         channelTotal = payload.channelTotal();
         channelStartTick = clientTicks - payload.channelTicks();
+        channelHeldAt = payload.channelPaused() ? payload.channelTicks() : -1;
     }
 
     public static void applyLoad(DungeonLoadS2CPayload payload) {
@@ -66,6 +69,7 @@ public final class DungeonClientState {
         endTick = 0;
         extractionPoints = List.of();
         channelTotal = 0;
+        channelHeldAt = -1;
         load = 0.0F;
         capacity = 0.0F;
     }
@@ -92,8 +96,13 @@ public final class DungeonClientState {
         if (channelTotal <= 0) {
             return -1.0F;
         }
-        float elapsed = clientTicks - channelStartTick + partialTick;
+        float elapsed = channelHeldAt >= 0 ? channelHeldAt : clientTicks - channelStartTick + partialTick;
         return Math.min(1.0F, Math.max(0.0F, elapsed / channelTotal));
+    }
+
+    /** Whether the extraction channel is held because the player is being hurt. */
+    public static boolean channelPaused() {
+        return channelTotal > 0 && channelHeldAt >= 0;
     }
 
     @SubscribeEvent
