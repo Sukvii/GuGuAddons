@@ -33,6 +33,10 @@ public final class RunParams {
     public static final String ROOMS_MAX = "rooms_max";
     public static final String LOOP_CHANCE = "loop_chance";
     public static final String OBJECTIVE_ROOMS = "objective_rooms";
+    /** Weight of each objective room kind ({@link #OBJECTIVE_KINDS}) when a run's objective rooms are drawn (D8). */
+    public static final String OBJECTIVE_WEIGHT = "objective_weight.";
+    /** At least this many objective rooms of a kind, as far as {@link #OBJECTIVE_ROOMS} allows (D12). */
+    public static final String OBJECTIVE_MIN = "objective_min.";
     public static final String ORE_TYPES = "ore_types";
     public static final String ORE_CHANCE = "ore_chance";
     public static final String CONTAINER_CHANCE = "container_chance";
@@ -75,6 +79,8 @@ public final class RunParams {
 
     public static final String[] RINGS = { "inner", "middle", "outer" };
     public static final String[] CONTAINER_KINDS = { "supply", "armory", "valuables", "safe" };
+    /** Objective room kinds (D8): boss room, vault room, safe room; theme objective rooms name theirs. */
+    public static final String[] OBJECTIVE_KINDS = { "boss", "vault", "safe" };
 
     private static final Map<String, Double> DEFAULTS = new HashMap<>();
 
@@ -92,6 +98,12 @@ public final class RunParams {
         DEFAULTS.put(ROOMS_MAX, 18.0D);
         DEFAULTS.put(LOOP_CHANCE, 0.15D);
         DEFAULTS.put(OBJECTIVE_ROOMS, 1.0D);
+        DEFAULTS.put(OBJECTIVE_WEIGHT + "boss", 4.0D);
+        DEFAULTS.put(OBJECTIVE_WEIGHT + "vault", 3.0D);
+        DEFAULTS.put(OBJECTIVE_WEIGHT + "safe", 3.0D);
+        DEFAULTS.put(OBJECTIVE_MIN + "boss", 0.0D);
+        DEFAULTS.put(OBJECTIVE_MIN + "vault", 0.0D);
+        DEFAULTS.put(OBJECTIVE_MIN + "safe", 0.0D);
         DEFAULTS.put(ORE_TYPES, 1.0D);
         DEFAULTS.put(ORE_CHANCE, 0.6D);
         DEFAULTS.put(CONTAINER_CHANCE, 1.0D);

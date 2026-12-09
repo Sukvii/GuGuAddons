@@ -108,10 +108,12 @@ public final class LayoutGenerator {
                 objectiveCandidates.add(cell);
             }
         }
-        Set<Cell> objectives = new HashSet<>();
+        Map<Cell, String> objectives = new HashMap<>();
         int objectiveCount = Math.max(0, params.getInt(RunParams.OBJECTIVE_ROOMS));
-        while (objectives.size() < objectiveCount && !objectiveCandidates.isEmpty()) {
-            objectives.add(objectiveCandidates.remove(random.nextInt(objectiveCandidates.size())));
+        List<String> objectiveKinds = objectiveKinds(theme, params,
+                Math.min(objectiveCount, objectiveCandidates.size()), random);
+        for (String objectiveKind : objectiveKinds) {
+            objectives.put(objectiveCandidates.remove(random.nextInt(objectiveCandidates.size())), objectiveKind);
         }
 
         // 3. Pieces.
@@ -133,9 +135,9 @@ public final class LayoutGenerator {
                 kind = RunLayout.Kind.EXTRACTION;
                 boolean conditional = openExitPlaced && random.nextDouble() < conditionalChance;
                 entry = chooseExit(theme.extractionRooms(), conditional, random);
-            } else if (objectives.contains(cell)) {
+            } else if (objectives.containsKey(cell)) {
                 kind = RunLayout.Kind.OBJECTIVE;
-                entry = choose(theme.objectiveRooms(), ring, random);
+                entry = chooseObjective(theme.objectiveRooms(), objectives.get(cell), ring, random);
             } else {
                 kind = RunLayout.Kind.ROOM;
                 entry = choose(theme.rooms(), ring, random);
@@ -206,9 +208,9 @@ public final class LayoutGenerator {
         }
 
         List<BlockState> ores = pickOres(theme, params.getInt(RunParams.ORE_TYPES), params.tier(), random);
-        GuGuAddons.LOGGER.info("Expedition run {}: {} rooms, {} tunnels, radius {}, extraction points {}", runId,
-                cells.size(), edges.size(), radius, extractionPoints.stream()
-                        .map(point -> point.condition() + "@" + point.pos().toShortString()).toList());
+        GuGuAddons.LOGGER.info("Expedition run {}: {} rooms, {} tunnels, radius {}, extraction points {}, "
+                + "objective rooms {}", runId, cells.size(), edges.size(), radius, extractionPoints.stream()
+                        .map(point -> point.condition() + "@" + point.pos().toShortString()).toList(), objectiveKinds);
         return new RunLayout(runId, slot, seed, theme, params, spawn, List.copyOf(pieces), List.copyOf(seals),
                 List.copyOf(extractionPoints), List.copyOf(ores), Map.copyOf(templates));
     }
@@ -349,6 +351,57 @@ public final class LayoutGenerator {
             allowed.addAll(entries);
         }
         return ExpeditionTheme.pick(allowed, ExpeditionTheme.RoomEntry::weight, random);
+    }
+
+    /**
+     * Kinds of a run's objective rooms (D8): first the kinds the run guarantees ({@code objective_min.<kind>}, D12),
+     * drawn at random when they ask for more rooms than there are, then kinds drawn by
+     * {@code objective_weight.<kind>}. Only kinds the theme has rooms for count; a theme without kinds gets empty
+     * kinds (any objective room).
+     */
+    private static List<String> objectiveKinds(ExpeditionTheme theme, RunParams params, int count,
+            RandomSource random) {
+        List<String> available = new ArrayList<>();
+        for (String kind : RunParams.OBJECTIVE_KINDS) {
+            if (theme.objectiveRooms().stream().anyMatch(entry -> kind.equals(entry.kind()))) {
+                available.add(kind);
+            }
+        }
+        List<String> kinds = new ArrayList<>();
+        if (available.isEmpty()) {
+            for (int i = 0; i < count; i++) {
+                kinds.add("");
+            }
+            return kinds;
+        }
+        List<String> guaranteed = new ArrayList<>();
+        for (String kind : available) {
+            for (int i = params.getInt(RunParams.OBJECTIVE_MIN + kind); i > 0; i--) {
+                guaranteed.add(kind);
+            }
+        }
+        while (kinds.size() < count && !guaranteed.isEmpty()) {
+            kinds.add(guaranteed.remove(random.nextInt(guaranteed.size())));
+        }
+        while (kinds.size() < count) {
+            String kind = ExpeditionTheme.pick(available,
+                    k -> Math.max(0, Mth.floor(params.get(RunParams.OBJECTIVE_WEIGHT + k) * 100.0D)), random);
+            kinds.add(kind != null ? kind : available.get(random.nextInt(available.size())));
+        }
+        return kinds;
+    }
+
+    /** An objective room of the given kind (any kind if empty or if the theme has none of it). */
+    @Nullable
+    private static ExpeditionTheme.RoomEntry chooseObjective(List<ExpeditionTheme.RoomEntry> entries, String kind,
+            int ring, RandomSource random) {
+        List<ExpeditionTheme.RoomEntry> ofKind = new ArrayList<>();
+        for (ExpeditionTheme.RoomEntry entry : entries) {
+            if (kind.isEmpty() || kind.equals(entry.kind())) {
+                ofKind.add(entry);
+            }
+        }
+        return choose(ofKind.isEmpty() ? entries : ofKind, ring, random);
     }
 
     @Nullable

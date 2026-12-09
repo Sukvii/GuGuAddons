@@ -266,7 +266,8 @@ public final class ExpeditionData {
                     ResourceLocation.parse(GsonHelper.getAsString(entry, "template")),
                     GsonHelper.getAsInt(entry, "weight", 1),
                     Set.copyOf(rings),
-                    GsonHelper.getAsString(entry, "condition", "none")));
+                    GsonHelper.getAsString(entry, "condition", "none"),
+                    GsonHelper.getAsString(entry, "kind", "")));
         }
         return List.copyOf(result);
     }

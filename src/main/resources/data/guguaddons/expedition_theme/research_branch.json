@@ -248,7 +248,8 @@
   "objective_rooms": [
     {
       "template": "guguaddons:expedition/research_branch/control_room",
-      "weight": 4,
+      "kind": "boss",
+      "weight": 1,
       "rings": [
         "middle",
         "outer"
@@ -256,7 +257,8 @@
     },
     {
       "template": "guguaddons:expedition/research_branch/vault_room",
-      "weight": 3,
+      "kind": "vault",
+      "weight": 1,
       "rings": [
         "middle",
         "outer"
@@ -264,7 +266,8 @@
     },
     {
       "template": "guguaddons:expedition/research_branch/safe_room",
-      "weight": 3,
+      "kind": "safe",
+      "weight": 1,
       "rings": [
         "middle",
         "outer"

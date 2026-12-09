@@ -1,0 +1,13 @@
+{
+  "cost": 2,
+  "changes": [
+    {
+      "key": "objective_min.safe",
+      "op": "add",
+      "value": 1.0
+    }
+  ],
+  "min_tier": 1,
+  "material": "minecraft:paper",
+  "count": 1
+}

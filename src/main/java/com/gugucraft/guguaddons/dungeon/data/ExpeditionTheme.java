@@ -102,8 +102,11 @@ public record ExpeditionTheme(
      *
      * @param rings     rings (1 inner, 2 middle, 3 outer) the room may appear in; empty = any
      * @param condition for extraction rooms: none, switch, keycard or timed
+     * @param kind      for objective rooms: boss, vault or safe (D8, {@code RunParams.OBJECTIVE_KINDS}); empty
+     *                  otherwise. The run draws the kind, then a room of that kind by {@code weight}.
      */
-    public record RoomEntry(ResourceLocation template, int weight, Set<Integer> rings, String condition) {
+    public record RoomEntry(ResourceLocation template, int weight, Set<Integer> rings, String condition,
+            String kind) {
         public boolean allows(int ring) {
             return rings.isEmpty() || rings.contains(ring);
         }
