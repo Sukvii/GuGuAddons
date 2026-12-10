@@ -16,6 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import com.gugucraft.guguaddons.GuGuAddons;
 import com.gugucraft.guguaddons.compat.numismatics.NumismaticsAccountHelper;
 import com.gugucraft.guguaddons.config.Config;
+import com.gugucraft.guguaddons.stats.CurrencyLog;
 
 import dev.architectury.event.CompoundEventResult;
 import dev.ftb.mods.ftbchunks.api.ChunkTeamData;
@@ -187,6 +188,8 @@ public class ChunkClaimEconomyHandler {
                 continue;
             }
             savedData.consumePendingRefund(payerId, deposited);
+            // Refunds of unclaimed chunks and of claims that failed: negative spending on chunk claims (D17).
+            CurrencyLog.recordById(server, payerId, CurrencyLog.CHUNK_CLAIM, deposited);
 
             ServerPlayer payer = server.getPlayerList().getPlayer(payerId);
             if (payer != null) {
@@ -234,6 +237,7 @@ public class ChunkClaimEconomyHandler {
             ChunkClaimEconomyNetwork.sendToast(player, MSG_NOT_ENOUGH_FUNDS, formatSpurs(maxCost));
             return;
         }
+        CurrencyLog.record(player, CurrencyLog.CHUNK_CLAIM, -maxCost);
 
         UUID playerId = player.getUUID();
         List<ChunkKey> actualTargets = List.of();
@@ -274,6 +278,9 @@ public class ChunkClaimEconomyHandler {
                 boolean needsPendingRefund = false;
                 try {
                     needsPendingRefund = !NumismaticsAccountHelper.deposit(account, refund);
+                    if (!needsPendingRefund) {
+                        CurrencyLog.record(player, CurrencyLog.CHUNK_CLAIM, refund);
+                    }
                 } catch (Throwable t) {
                     failure = appendFailure(failure, t);
                     needsPendingRefund = true;

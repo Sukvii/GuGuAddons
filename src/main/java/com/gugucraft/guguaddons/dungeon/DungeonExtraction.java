@@ -15,6 +15,7 @@ import com.gugucraft.guguaddons.dungeon.gen.ActiveLayouts;
 import com.gugucraft.guguaddons.dungeon.gen.RunLayout;
 import com.gugucraft.guguaddons.dungeon.net.DungeonNetwork;
 import com.gugucraft.guguaddons.registry.ModBlocks;
+import com.gugucraft.guguaddons.stats.CurrencyLog;
 import com.gugucraft.guguaddons.stats.RunRecords;
 
 import dev.ithundxr.createnumismatics.Numismatics;
@@ -274,6 +275,9 @@ public final class DungeonExtraction {
                         price).withStyle(ChatFormatting.RED));
                 return;
             }
+        }
+        if (price > 0) {
+            CurrencyLog.record(player, CurrencyLog.PAID_EXTRACTION, -price);
         }
         player.sendSystemMessage(Component.translatable("message.guguaddons.expedition.paid.done", price)
                 .withStyle(ChatFormatting.GREEN));

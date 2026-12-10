@@ -34,7 +34,8 @@
     "dungeon.MobGoalsAccessor",
     "dungeon.PillagerMixin",
     "dungeon.RecipeManagerMixin",
-    "ftbquests.ItemTaskMixin"
+    "ftbquests.ItemTaskMixin",
+    "ftbquests.ItemRewardMixin"
   ],
   "client": [
     "dungeon.SkeletonModelMixin",

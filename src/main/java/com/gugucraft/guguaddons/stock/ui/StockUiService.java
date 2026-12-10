@@ -8,6 +8,7 @@ import java.util.UUID;
 import com.gugucraft.guguaddons.GuGuAddons;
 import com.gugucraft.guguaddons.compat.numismatics.NumismaticsAccountHelper;
 import com.gugucraft.guguaddons.config.Config;
+import com.gugucraft.guguaddons.stats.CurrencyLog;
 import com.gugucraft.guguaddons.stock.StockCatalog;
 import com.gugucraft.guguaddons.stock.StockDefinition;
 import com.gugucraft.guguaddons.stock.StockMarketSavedData;
@@ -251,6 +252,7 @@ public final class StockUiService {
         }
 
         market.recordExecutedBuy(stockIndex, shares);
+        CurrencyLog.record(player, CurrencyLog.STOCK_MARKET, -totalCost);
         StockDefinition definition = StockCatalog.get(stockIndex);
         player.displayClientMessage(
                 Component.translatable("menu.guguaddons.stock.message.buy_success", shares, definition.ticker(),
@@ -297,6 +299,7 @@ public final class StockUiService {
             return;
         }
         market.recordExecutedSell(stockIndex, sellShares);
+        CurrencyLog.record(player, CurrencyLog.STOCK_MARKET, net);
 
         StockDefinition definition = StockCatalog.get(stockIndex);
         player.displayClientMessage(
@@ -344,6 +347,7 @@ public final class StockUiService {
             return;
         }
         market.recordExecutedSell(stockIndex, owned);
+        CurrencyLog.record(player, CurrencyLog.STOCK_MARKET, net);
 
         StockDefinition definition = StockCatalog.get(stockIndex);
         player.displayClientMessage(
@@ -389,9 +393,11 @@ public final class StockUiService {
             liquidatedCash += outcome.netReceived();
         }
 
+        CurrencyLog.record(player, CurrencyLog.STOCK_MARKET, liquidatedCash);
         int chargedFee = Math.min(targetFee, Math.max(0, account.getBalance()));
         if (chargedFee > 0) {
             account.deduct(chargedFee, false);
+            CurrencyLog.record(player, CurrencyLog.STOCK_MARKET, -chargedFee);
         }
 
         if (!notify) {
@@ -459,6 +465,7 @@ public final class StockUiService {
             liquidatedShares += outcome.shares();
             liquidatedCash += outcome.netReceived();
         }
+        CurrencyLog.record(player, CurrencyLog.STOCK_MARKET, liquidatedCash);
 
         if (!notify || liquidatedShares <= 0) {
             return;
