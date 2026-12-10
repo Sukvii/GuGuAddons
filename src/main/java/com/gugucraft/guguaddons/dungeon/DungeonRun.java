@@ -4,9 +4,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import javax.annotation.Nullable;
@@ -39,6 +41,10 @@ public final class DungeonRun {
 
     /** Extraction channel progress per player, in ticks. Not saved: a restart settles the run anyway. */
     private final Map<UUID, Integer> channelTicks = new HashMap<>();
+    /** Times each player stood up again after being downed (D15). Not saved, like the channels. */
+    private final Map<UUID, Integer> revives = new HashMap<>();
+    /** Players who used their one self-rescue of the run (D15). Not saved. */
+    private final Set<UUID> selfRescued = new HashSet<>();
 
     public DungeonRun(int id, int slot, @Nullable UUID teamId, BlockPos origin, BlockPos spawn, long startTick,
             long endTick, RunParams params, List<ResourceLocation> modifiers, long startedAt) {
@@ -131,6 +137,19 @@ public final class DungeonRun {
 
     Map<UUID, Integer> channelTicks() {
         return channelTicks;
+    }
+
+    /** Counts one more revive of the player and returns the new count. */
+    int addRevive(UUID playerId) {
+        return revives.merge(playerId, 1, Integer::sum);
+    }
+
+    public boolean hasSelfRescued(UUID playerId) {
+        return selfRescued.contains(playerId);
+    }
+
+    void markSelfRescued(UUID playerId) {
+        selfRescued.add(playerId);
     }
 
     public int channelTicksOf(UUID playerId) {

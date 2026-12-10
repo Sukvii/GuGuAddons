@@ -3,10 +3,13 @@ package com.gugucraft.guguaddons.client.dungeon;
 import java.util.List;
 
 import com.gugucraft.guguaddons.GuGuAddons;
+import com.gugucraft.guguaddons.dungeon.net.DungeonDownedS2CPayload;
 import com.gugucraft.guguaddons.dungeon.net.DungeonLoadS2CPayload;
 import com.gugucraft.guguaddons.dungeon.net.DungeonStateS2CPayload;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Pose;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -27,6 +30,16 @@ public final class DungeonClientState {
     private static int channelHeldAt = -1;
     private static float load;
     private static float capacity;
+    /** Downed (D15): client tick the local player bleeds out at, or -1 when not down. */
+    private static long bleedEndTick = -1L;
+    /** Bleed ticks left while the timer is held, or -1 while it runs. */
+    private static int bleedHeldAt = -1;
+    private static DungeonDownedS2CPayload.Channel reviveChannel = DungeonDownedS2CPayload.Channel.NONE;
+    private static long reviveStartTick;
+    private static List<DungeonDownedS2CPayload.Teammate> downedTeammates = List.of();
+    private static long downedReceivedTick;
+    /** Whether this state forced the crawling pose on the local player, so only that is undone. */
+    private static boolean poseForced;
 
     private DungeonClientState() {
     }
@@ -43,6 +56,33 @@ public final class DungeonClientState {
         channelTotal = payload.channelTotal();
         channelStartTick = clientTicks - payload.channelTicks();
         channelHeldAt = payload.channelPaused() ? payload.channelTicks() : -1;
+    }
+
+    public static void applyDowned(DungeonDownedS2CPayload payload) {
+        boolean down = payload.bleedTicks() >= 0;
+        bleedEndTick = down ? clientTicks + payload.bleedTicks() : -1L;
+        bleedHeldAt = down && payload.bleedHeld() ? payload.bleedTicks() : -1;
+        reviveChannel = payload.channel();
+        reviveStartTick = clientTicks - reviveChannel.ticks();
+        downedTeammates = List.copyOf(payload.downed());
+        downedReceivedTick = clientTicks;
+        setCrawling(down);
+    }
+
+    /** The server forces the crawl on its side; the local player works out its own pose, so it is forced here too. */
+    private static void setCrawling(boolean crawling) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (crawling) {
+            if (player != null) {
+                player.setForcedPose(Pose.SWIMMING);
+                poseForced = true;
+            }
+        } else if (poseForced) {
+            if (player != null && player.getForcedPose() == Pose.SWIMMING) {
+                player.setForcedPose(null);
+            }
+            poseForced = false;
+        }
     }
 
     public static void applyLoad(DungeonLoadS2CPayload payload) {
@@ -72,6 +112,53 @@ public final class DungeonClientState {
         channelHeldAt = -1;
         load = 0.0F;
         capacity = 0.0F;
+        resetDowned();
+    }
+
+    private static void resetDowned() {
+        bleedEndTick = -1L;
+        bleedHeldAt = -1;
+        reviveChannel = DungeonDownedS2CPayload.Channel.NONE;
+        downedTeammates = List.of();
+        setCrawling(false);
+    }
+
+    /** Whether the local player is down. */
+    public static boolean downed() {
+        return bleedEndTick >= 0L;
+    }
+
+    /** Ticks until the local player bleeds out (held or counted down since the last update). */
+    public static int bleedTicks() {
+        return bleedHeldAt >= 0 ? bleedHeldAt : (int) Math.max(0L, bleedEndTick - clientTicks);
+    }
+
+    public static boolean bleedHeld() {
+        return bleedHeldAt >= 0;
+    }
+
+    /** The revive the local player takes part in, either side. */
+    public static DungeonDownedS2CPayload.Channel reviveChannel() {
+        return reviveChannel;
+    }
+
+    /** Revive progress 0..1, or -1 when there is none. */
+    public static float reviveProgress(float partialTick) {
+        if (!reviveChannel.active()) {
+            return -1.0F;
+        }
+        float elapsed = reviveChannel.paused() ? reviveChannel.ticks() : clientTicks - reviveStartTick + partialTick;
+        return Math.min(1.0F, Math.max(0.0F, elapsed / reviveChannel.total()));
+    }
+
+    public static List<DungeonDownedS2CPayload.Teammate> downedTeammates() {
+        return downedTeammates;
+    }
+
+    /** A downed teammate's bleed ticks, counted down since the last update unless held. */
+    public static int bleedTicks(DungeonDownedS2CPayload.Teammate teammate) {
+        return teammate.held() ? teammate.bleedTicks()
+                : (int) Math.max(0L, teammate.bleedTicks() - (clientTicks - downedReceivedTick));
     }
 
     public static boolean isActive() {

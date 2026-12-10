@@ -184,6 +184,7 @@ public final class DungeonManager {
                     broadcastState(server, run);
                 }
                 tickMembers(server, data, level, run, now);
+                DungeonDowned.tick(server, run, now);
                 if (now % 20L == 0L) {
                     DungeonMobs.tickRoaming(level, run, now);
                 }
@@ -215,7 +216,14 @@ public final class DungeonManager {
                 }
                 continue;
             }
-            DungeonExtraction.tickChannel(data, run, member, player, now);
+            if (DungeonDowned.isDowned(player)) {
+                // Downed players cannot extract; a channel they had going is lost.
+                if (run.channelTicks().remove(id) != null) {
+                    DungeonNetwork.sendState(player, run, now);
+                }
+            } else {
+                DungeonExtraction.tickChannel(data, run, member, player, now);
+            }
             if (now % 10L == 0L) {
                 DungeonCarry.tick(player, run);
             }
@@ -340,6 +348,7 @@ public final class DungeonManager {
         data.removeRun(run.id());
         ActiveLayouts.remove(run.slot());
         DungeonMobs.forgetRun(run.id());
+        DungeonDowned.forgetRun(server, run.id());
         ServerLevel level = DungeonDimension.get(server);
         if (level != null) {
             BlockPos origin = run.origin();

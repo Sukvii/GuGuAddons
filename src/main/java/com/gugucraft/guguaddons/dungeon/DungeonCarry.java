@@ -189,7 +189,9 @@ public final class DungeonCarry {
      * loot is taken away, so the pocket's content is not taken with it, and hand the items over afterwards.
      */
     static List<ItemStack> takePocket(ServerPlayer player) {
+        // Every way out of a run passes here: what the run put on the player ends with it.
         clearLoad(player);
+        DungeonDowned.clearPenalty(player);
         if (!curios()) {
             return List.of();
         }
@@ -215,7 +217,7 @@ public final class DungeonCarry {
         give(player, takePocket(player));
     }
 
-    /** Safety net: a player who is not inside a run keeps neither a pocket nor a slowdown. */
+    /** Safety net: a player who is not inside a run keeps neither a pocket, a slowdown nor a revive penalty. */
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer
@@ -224,7 +226,8 @@ public final class DungeonCarry {
         }
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
         boolean slowed = speed != null && speed.getModifier(SLOWDOWN) != null;
-        if (slowed || SENT.containsKey(player.getUUID()) || curios() && SafePocketSlot.isOpen(player)) {
+        if (slowed || SENT.containsKey(player.getUUID()) || DungeonDowned.hasPenalty(player)
+                || curios() && SafePocketSlot.isOpen(player)) {
             leave(player);
         }
     }

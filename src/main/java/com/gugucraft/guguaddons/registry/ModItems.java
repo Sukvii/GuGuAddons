@@ -103,6 +103,11 @@ public class ModItems {
                         () -> new com.gugucraft.guguaddons.item.DeathRecallItem(
                                         new Item.Properties().stacksTo(1).durability(64)));
 
+        /** D15: stands a downed player up in a run; see {@link com.gugucraft.guguaddons.item.RevivalInjectorItem}. */
+        public static final DeferredItem<Item> REVIVAL_INJECTOR = ITEMS.register("revival_injector",
+                        () -> new com.gugucraft.guguaddons.item.RevivalInjectorItem(
+                                        new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+
         public static void register(IEventBus eventBus) {
                 ITEMS.register(eventBus);
         }

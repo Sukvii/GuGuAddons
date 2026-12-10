@@ -13,6 +13,7 @@
     "#c:foods": { "weight": 0.25 },
     "#c:ender_pearls": { "weight": 0.25 },
     "#minecraft:arrows": { "weight": 0.05 },
-    "minecraft:torch": { "weight": 0.05 }
+    "minecraft:torch": { "weight": 0.05 },
+    "guguaddons:revival_injector": { "weight": 0.5 }
   }
 }

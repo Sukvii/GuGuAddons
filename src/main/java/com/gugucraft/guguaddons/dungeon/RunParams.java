@@ -84,6 +84,20 @@ public final class RunParams {
     public static final String SAFE_POCKET_SLOTS = "safe_pocket_slots";
     /** Most safe pocket slots a player can have, whatever the permit and the armor add up to (D14). */
     public static final String SAFE_POCKET_MAX = "safe_pocket_max";
+    /** Seconds a downed player lasts before bleeding out (D15); held while they are being revived or self-rescue. */
+    public static final String DOWNED_BLEED_SECONDS = "downed_bleed_seconds";
+    /** How long a teammate channels to revive a downed player, in seconds. */
+    public static final String REVIVE_SECONDS = "revive_seconds";
+    /** Furthest a reviving teammate may be from the downed player, in blocks. */
+    public static final String REVIVE_RANGE = "revive_range";
+    /** Share of the (lowered) maximum health a revived player stands up with. */
+    public static final String REVIVE_HEALTH = "revive_health";
+    /** Seconds a revived player takes no damage. */
+    public static final String REVIVE_INVULNERABLE_SECONDS = "revive_invulnerable_seconds";
+    /** Share of the maximum health lost for the rest of the run with every revive. */
+    public static final String REVIVE_MAX_HEALTH_STEP = "revive_max_health_step";
+    /** Lowest share of the maximum health revives can bring a player down to. */
+    public static final String REVIVE_MAX_HEALTH_FLOOR = "revive_max_health_floor";
 
     public static final String[] RINGS = { "inner", "middle", "outer" };
     public static final String[] CONTAINER_KINDS = { "supply", "armory", "valuables", "safe" };
@@ -152,6 +166,13 @@ public final class RunParams {
         DEFAULTS.put(LOAD_SLOW_OVERLOADED, 0.35D);
         DEFAULTS.put(SAFE_POCKET_SLOTS, 1.0D);
         DEFAULTS.put(SAFE_POCKET_MAX, 3.0D);
+        DEFAULTS.put(DOWNED_BLEED_SECONDS, 90.0D);
+        DEFAULTS.put(REVIVE_SECONDS, 5.0D);
+        DEFAULTS.put(REVIVE_RANGE, 3.0D);
+        DEFAULTS.put(REVIVE_HEALTH, 0.3D);
+        DEFAULTS.put(REVIVE_INVULNERABLE_SECONDS, 3.0D);
+        DEFAULTS.put(REVIVE_MAX_HEALTH_STEP, 0.2D);
+        DEFAULTS.put(REVIVE_MAX_HEALTH_FLOOR, 0.4D);
     }
 
     private int tier;
@@ -209,6 +230,11 @@ public final class RunParams {
 
     public int extractionChannelTicks() {
         return Math.max(1, Mth.floor(get(EXTRACTION_CHANNEL_SECONDS) * 20.0D));
+    }
+
+    /** A duration parameter in ticks, at least one. */
+    public int ticks(String key) {
+        return Math.max(1, Mth.floor(get(key) * 20.0D));
     }
 
     public double extractionRadius() {

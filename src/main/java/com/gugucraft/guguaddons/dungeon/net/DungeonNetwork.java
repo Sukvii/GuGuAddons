@@ -27,6 +27,19 @@ public final class DungeonNetwork {
                 DungeonNetwork::handleState);
         registrar.playToClient(DungeonLoadS2CPayload.TYPE, DungeonLoadS2CPayload.STREAM_CODEC,
                 DungeonNetwork::handleLoad);
+        registrar.playToClient(DungeonDownedS2CPayload.TYPE, DungeonDownedS2CPayload.STREAM_CODEC,
+                DungeonNetwork::handleDowned);
+    }
+
+    private static void handleDowned(DungeonDownedS2CPayload payload, IPayloadContext context) {
+        if (!FMLEnvironment.dist.isClient()) {
+            return;
+        }
+        context.enqueueWork(() -> DungeonClientState.applyDowned(payload));
+    }
+
+    public static void sendDowned(ServerPlayer player, DungeonDownedS2CPayload payload) {
+        PacketDistributor.sendToPlayer(player, payload);
     }
 
     private static void handleLoad(DungeonLoadS2CPayload payload, IPayloadContext context) {

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "guguaddons:expedition_timeout"
+    "guguaddons:expedition_timeout",
+    "guguaddons:expedition_bleed_out"
   ]
 }

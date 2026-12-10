@@ -31,7 +31,10 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-/** {@code /gugudungeon}: admin and testing commands (permission level 2). */
+/**
+ * {@code /gugudungeon}: admin and testing commands (permission level 2). {@code /expedition giveup}: for every
+ * player, a downed player dies at once instead of waiting (D15).
+ */
 public final class DungeonCommands {
     private static final DateTimeFormatter BACKUP_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
             .withZone(ZoneId.systemDefault());
@@ -55,6 +58,10 @@ public final class DungeonCommands {
                         .executes(ctx -> extract(ctx, ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(ctx -> extract(ctx, EntityArgument.getPlayer(ctx, "player")))))
+                .then(Commands.literal("down")
+                        .executes(ctx -> down(ctx, ctx.getSource().getPlayerOrException()))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(ctx -> down(ctx, EntityArgument.getPlayer(ctx, "player")))))
                 .then(Commands.literal("time")
                         .then(Commands.argument("seconds", IntegerArgumentType.integer(0))
                                 .executes(ctx -> setTime(ctx, ctx.getSource().getPlayerOrException(),
@@ -73,6 +80,29 @@ public final class DungeonCommands {
                                                 .executes(ctx -> restoreBackup(ctx,
                                                         EntityArgument.getPlayer(ctx, "player"),
                                                         StringArgumentType.getString(ctx, "name"))))))));
+        dispatcher.register(Commands.literal("expedition")
+                .then(Commands.literal("giveup").executes(DungeonCommands::giveUp)));
+    }
+
+    /** Downs a player inside a run as a lethal hit would, whether or not anyone could help (testing). */
+    private static int down(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
+        if (!DungeonDowned.forceDown(player)) {
+            ctx.getSource().sendFailure(Component.translatable("command.guguaddons.expedition.down.failed",
+                    player.getDisplayName()));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.guguaddons.expedition.down.done",
+                player.getDisplayName()), true);
+        return 1;
+    }
+
+    private static int giveUp(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        if (!DungeonDowned.giveUp(player)) {
+            ctx.getSource().sendFailure(Component.translatable("message.guguaddons.expedition.downed.not_down"));
+            return 0;
+        }
+        return 1;
     }
 
     /** Starts a run for the executing player alone, skipping the entrance countdown. */
