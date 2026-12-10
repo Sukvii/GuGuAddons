@@ -101,6 +101,8 @@ public class ExpeditionCrateBlockEntity extends BlockEntity implements MenuProvi
                 .withLuck(player.getLuck())
                 .create(LootContextParamSets.CHEST);
         List<ItemStack> loot = table.getRandomItems(params, seed);
+        // Loot functions may drop an item (expedition_material with no fitting material).
+        loot.removeIf(ItemStack::isEmpty);
         RandomSource random = RandomSource.create(seed);
         List<Integer> slots = new ArrayList<>();
         for (int i = 0; i < SIZE; i++) {

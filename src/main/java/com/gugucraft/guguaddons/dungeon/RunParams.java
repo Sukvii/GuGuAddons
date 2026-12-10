@@ -57,8 +57,14 @@ public final class RunParams {
     public static final String EXTRACTION_WAVE_COOLDOWN = "extraction_wave_cooldown_seconds";
     public static final String REVEAL_TIME = "reveal_time";
     public static final String PAID_EXTRACTION_PRICE = "paid_extraction_price";
-    public static final String TINKERS_TIER_MIN = "tinkers_tier_min";
-    public static final String TINKERS_TIER_MAX = "tinkers_tier_max";
+    /** Lowest expedition material grade (D19) of the run's mob gear and armory parts. */
+    public static final String MATERIAL_GRADE_MIN = "material_grade_min";
+    /** Highest expedition material grade; elites and bosses always use it. */
+    public static final String MATERIAL_GRADE_MAX = "material_grade_max";
+    /** Per ring: chance that a normal mob or an armory part gets the highest grade instead of a lower one. */
+    public static final String MATERIAL_HIGH_GRADE = "material_high_grade.";
+    /** Chance that an elite gets one part of an elite-exclusive material (riftsteel; D10). */
+    public static final String ELITE_EXCLUSIVE_PART_CHANCE = "elite_exclusive_part_chance";
     public static final String BOSS_HEALTH = "boss_health";
     public static final String BOSS_DAMAGE = "boss_damage";
     public static final String PERMIT_CAPACITY = "permit_capacity";
@@ -129,8 +135,12 @@ public final class RunParams {
         DEFAULTS.put(EXTRACTION_WAVE_COOLDOWN, 60.0D);
         DEFAULTS.put(REVEAL_TIME, 1.0D);
         DEFAULTS.put(PAID_EXTRACTION_PRICE, 500.0D);
-        DEFAULTS.put(TINKERS_TIER_MIN, 1.0D);
-        DEFAULTS.put(TINKERS_TIER_MAX, 2.0D);
+        DEFAULTS.put(MATERIAL_GRADE_MIN, 1.0D);
+        DEFAULTS.put(MATERIAL_GRADE_MAX, 2.0D);
+        DEFAULTS.put(MATERIAL_HIGH_GRADE + "inner", 0.3D);
+        DEFAULTS.put(MATERIAL_HIGH_GRADE + "middle", 0.5D);
+        DEFAULTS.put(MATERIAL_HIGH_GRADE + "outer", 0.7D);
+        DEFAULTS.put(ELITE_EXCLUSIVE_PART_CHANCE, 0.0D);
         DEFAULTS.put(BOSS_HEALTH, 8.0D);
         DEFAULTS.put(BOSS_DAMAGE, 1.5D);
         DEFAULTS.put(PERMIT_CAPACITY, 2.0D);
@@ -208,6 +218,11 @@ public final class RunParams {
     /** Multiplier for mob strength in a ring (0 = start room, 1..3 = inner/middle/outer). */
     public double ringScaling(int ring) {
         return ring <= 0 ? 1.0D : get(RING_SCALING + RINGS[Math.min(ring, 3) - 1]);
+    }
+
+    /** Chance of the highest material grade in a ring; the start room counts as the inner ring. */
+    public double materialHighGrade(int ring) {
+        return get(MATERIAL_HIGH_GRADE + RINGS[Mth.clamp(ring, 1, 3) - 1]);
     }
 
     public double trapChance(int ring) {

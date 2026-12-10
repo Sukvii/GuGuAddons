@@ -223,13 +223,12 @@ public final class DungeonMobs {
         }
     }
 
-    private static void equip(Mob mob, ExpeditionTheme.Gear gear, RunParams params, boolean boss,
-            RandomSource random) {
-        int minTier = params.getInt(RunParams.TINKERS_TIER_MIN);
-        int maxTier = params.getInt(RunParams.TINKERS_TIER_MAX);
-        if (boss) {
-            minTier = maxTier;
-        }
+    private static void equip(Mob mob, ExpeditionTheme.Gear gear, RunParams params, int ring, RandomSource random) {
+        boolean boss = isBoss(mob);
+        boolean elite = isElite(mob);
+        // One material grade per mob (D19), the top one for elites and bosses; each part is random within it.
+        List<ResourceLocation> grades = MaterialGrades.tagsFrom(params,
+                MaterialGrades.pick(params, ring, boss || elite, random));
         // Ranged by what the vanilla setup put in their hand, not by class: wither skeletons and drowned are
         // RangedAttackMobs too, but fight with a sword or bare-handed unless they got a trident.
         // A Tinkers' tool in hand came from Tinkers' own mob equipment (vindicators' war pick is a launcher), not
@@ -247,7 +246,7 @@ public final class DungeonMobs {
         }
         if (!ranged && !gear.weapons().isEmpty()) {
             ItemStack weapon = TinkersBridge.buildTool(gear.weapons().get(random.nextInt(gear.weapons().size())),
-                    minTier, maxTier, random);
+                    grades, null, random);
             if (weapon != null) {
                 mob.setItemSlot(EquipmentSlot.MAINHAND, weapon);
             }
@@ -257,26 +256,53 @@ public final class DungeonMobs {
         List<ResourceLocation> launchers = held instanceof BowItem ? gear.bows()
                 : crossbow ? gear.crossbows() : List.of();
         if (!launchers.isEmpty()) {
-            ItemStack launcher = TinkersBridge.buildTool(launchers.get(random.nextInt(launchers.size())), minTier,
-                    maxTier, random);
+            ItemStack launcher = TinkersBridge.buildTool(launchers.get(random.nextInt(launchers.size())), grades,
+                    null, random);
             if (launcher != null && TinkersBridge.launcher(launcher) != TinkersBridge.Launcher.NONE) {
                 mob.setItemSlot(EquipmentSlot.MAINHAND, launcher);
             }
         }
-        equipArmor(mob, EquipmentSlot.HEAD, gear.helmets(), gear.armorChance(), boss, minTier, maxTier, random);
-        equipArmor(mob, EquipmentSlot.CHEST, gear.chestplates(), gear.armorChance(), boss, minTier, maxTier, random);
-        equipArmor(mob, EquipmentSlot.LEGS, gear.leggings(), gear.armorChance(), boss, minTier, maxTier, random);
-        equipArmor(mob, EquipmentSlot.FEET, gear.boots(), gear.armorChance(), boss, minTier, maxTier, random);
+        equipArmor(mob, EquipmentSlot.HEAD, gear.helmets(), gear.armorChance(), boss, grades, random);
+        equipArmor(mob, EquipmentSlot.CHEST, gear.chestplates(), gear.armorChance(), boss, grades, random);
+        equipArmor(mob, EquipmentSlot.LEGS, gear.leggings(), gear.armorChance(), boss, grades, random);
+        equipArmor(mob, EquipmentSlot.FEET, gear.boots(), gear.armorChance(), boss, grades, random);
+        if (elite && random.nextDouble() < params.get(RunParams.ELITE_EXCLUSIVE_PART_CHANCE)) {
+            giveExclusivePart(mob, grades, random);
+        }
     }
 
     private static void equipArmor(Mob mob, EquipmentSlot slot, List<ResourceLocation> items, double chance,
-            boolean always, int minTier, int maxTier, RandomSource random) {
+            boolean always, List<ResourceLocation> grades, RandomSource random) {
         if (items.isEmpty() || (!always && random.nextDouble() >= chance)) {
             return;
         }
-        ItemStack armor = TinkersBridge.buildTool(items.get(random.nextInt(items.size())), minTier, maxTier, random);
+        ItemStack armor = TinkersBridge.buildTool(items.get(random.nextInt(items.size())), grades, null, random);
         if (armor != null) {
             mob.setItemSlot(slot, armor);
+        }
+    }
+
+    /**
+     * D10: a tier-3 elite may carry one part of an exclusive material (riftsteel), a surprise for whoever loots its
+     * corpse. One random piece of its gear that can take it is rebuilt with that part.
+     */
+    private static void giveExclusivePart(Mob mob, List<ResourceLocation> grades, RandomSource random) {
+        List<EquipmentSlot> slots = new ArrayList<>();
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack stack = mob.getItemBySlot(slot);
+            if (stack.is(DungeonTags.TINKERS_MODIFIABLE)
+                    && TinkersBridge.hasPartFor(stack.getItem(), MaterialGrades.ELITE_EXCLUSIVE)) {
+                slots.add(slot);
+            }
+        }
+        if (slots.isEmpty()) {
+            return;
+        }
+        EquipmentSlot slot = slots.get(random.nextInt(slots.size()));
+        ItemStack rebuilt = TinkersBridge.buildTool(BuiltInRegistries.ITEM.getKey(mob.getItemBySlot(slot).getItem()),
+                grades, MaterialGrades.ELITE_EXCLUSIVE, random);
+        if (rebuilt != null) {
+            mob.setItemSlot(slot, rebuilt);
         }
     }
 
@@ -545,7 +571,8 @@ public final class DungeonMobs {
             data.remove(TAG_GEAR);
             RunLayout layout = ActiveLayouts.get(DungeonDimension.slotAt(mob.position()));
             if (layout != null) {
-                equip(mob, layout.theme().gear(), layout.params(), isBoss(mob), mob.getRandom());
+                equip(mob, layout.theme().gear(), layout.params(), layout.ringAt(mob.blockPosition()),
+                        mob.getRandom());
             }
         }
         // Goals are not saved, so mobs holding a Tinkers' launcher get theirs back whenever they load.
