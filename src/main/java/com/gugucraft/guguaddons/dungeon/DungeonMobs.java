@@ -135,7 +135,9 @@ public final class DungeonMobs {
 
     /* ---------------------------------------------------------------- spawning */
 
-    @SubscribeEvent(priority = EventPriority.LOW)
+    // Tinkers' mob equipment (5 % of zombies, husks, drowned, vindicators...) runs the mob's own finalizeSpawn and
+    // then cancels the event; those mobs still have to become expedition mobs, so take canceled events too.
+    @SubscribeEvent(priority = EventPriority.LOW, receiveCanceled = true)
     public static void onFinalizeSpawn(FinalizeSpawnEvent event) {
         Mob mob = event.getEntity();
         ServerLevel level = event.getLevel().getLevel();
@@ -230,8 +232,11 @@ public final class DungeonMobs {
         }
         // Ranged by what the vanilla setup put in their hand, not by class: wither skeletons and drowned are
         // RangedAttackMobs too, but fight with a sword or bare-handed unless they got a trident.
+        // A Tinkers' tool in hand came from Tinkers' own mob equipment (vindicators' war pick is a launcher), not
+        // from the vanilla setup, so it is replaced like any melee weapon.
         Item held = mob.getMainHandItem().getItem();
-        boolean ranged = held instanceof ProjectileWeaponItem || held instanceof TridentItem;
+        boolean ranged = !mob.getMainHandItem().is(DungeonTags.TINKERS_MODIFIABLE)
+                && (held instanceof ProjectileWeaponItem || held instanceof TridentItem);
         // Replace whatever the vanilla spawn setup handed out, so armed mobs only carry Tinkers' gear (D3) and
         // elite corpses only hold that. Ranged mobs keep their bow, crossbow or trident.
         for (EquipmentSlot slot : EquipmentSlot.values()) {
