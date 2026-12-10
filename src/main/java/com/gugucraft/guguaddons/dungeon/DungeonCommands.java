@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 import com.gugucraft.guguaddons.GuGuAddons;
+import com.gugucraft.guguaddons.stats.RunRecords;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -130,7 +131,7 @@ public final class DungeonCommands {
                     player.getDisplayName()));
             return 0;
         }
-        DungeonManager.extract(DungeonSavedData.get(player.server), run, member, player);
+        DungeonManager.extract(DungeonSavedData.get(player.server), run, member, player, RunRecords.EXIT_COMMAND);
         return 1;
     }
 

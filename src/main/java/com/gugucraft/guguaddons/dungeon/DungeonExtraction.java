@@ -2,6 +2,7 @@ package com.gugucraft.guguaddons.dungeon;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -14,6 +15,7 @@ import com.gugucraft.guguaddons.dungeon.gen.ActiveLayouts;
 import com.gugucraft.guguaddons.dungeon.gen.RunLayout;
 import com.gugucraft.guguaddons.dungeon.net.DungeonNetwork;
 import com.gugucraft.guguaddons.registry.ModBlocks;
+import com.gugucraft.guguaddons.stats.RunRecords;
 
 import dev.ithundxr.createnumismatics.Numismatics;
 import dev.ithundxr.createnumismatics.content.backend.BankAccount;
@@ -143,7 +145,7 @@ public final class DungeonExtraction {
         progress++;
         if (progress >= total) {
             run.channelTicks().remove(id);
-            DungeonManager.extract(data, run, member, player);
+            DungeonManager.extract(data, run, member, player, point.condition().name().toLowerCase(Locale.ROOT));
             return;
         }
         run.channelTicks().put(id, progress);
@@ -275,7 +277,7 @@ public final class DungeonExtraction {
         }
         player.sendSystemMessage(Component.translatable("message.guguaddons.expedition.paid.done", price)
                 .withStyle(ChatFormatting.GREEN));
-        DungeonManager.extract(DungeonSavedData.get(player.server), run, member, player);
+        DungeonManager.extract(DungeonSavedData.get(player.server), run, member, player, RunRecords.EXIT_PAID);
     }
 
     static void clear() {

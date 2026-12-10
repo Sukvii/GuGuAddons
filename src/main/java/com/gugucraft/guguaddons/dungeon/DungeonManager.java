@@ -14,6 +14,7 @@ import com.gugucraft.guguaddons.dungeon.gen.RunLayout;
 import com.gugucraft.guguaddons.dungeon.loot.CarriedItems;
 import com.gugucraft.guguaddons.dungeon.net.DungeonNetwork;
 import com.gugucraft.guguaddons.registry.ModStats;
+import com.gugucraft.guguaddons.stats.RunRecords;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -24,6 +25,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -127,13 +129,15 @@ public final class DungeonManager {
 
         long now = now(server);
         DungeonRun run = new DungeonRun(runId, slot, teamId, origin, layout.spawn(), now, now + params.durationTicks(),
-                params);
+                params, modifiers, System.currentTimeMillis());
         for (ExtractionPoint point : layout.extractionPoints()) {
             run.addExtractionPoint(point);
         }
         for (ServerPlayer player : roster) {
-            run.addMember(new RunMember(player.getUUID(), player.getGameProfile().getName(), ReturnPoint.of(player),
-                    RunMember.State.INSIDE));
+            RunMember member = new RunMember(player.getUUID(), player.getGameProfile().getName(),
+                    ReturnPoint.of(player), RunMember.State.INSIDE);
+            member.setPlayTicksAtStart(player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)));
+            run.addMember(member);
         }
         data.addRun(run);
         GuGuAddons.LOGGER.info("Dungeon run {} started in slot {} (tier {}) for {}", runId, slot, params.tier(),
@@ -185,7 +189,7 @@ public final class DungeonManager {
                 }
             }
             if (!run.hasMemberInside()) {
-                closeRun(server, data, run);
+                closeRun(server, data, run, RunRecords.END_FINISHED);
             } else if (level != null && now % 10L == 0L) {
                 DungeonExtraction.showPoints(level, run, now);
             }
@@ -220,9 +224,15 @@ public final class DungeonManager {
 
     /* ---------------------------------------------------------------- outcomes */
 
-    /** Successful extraction: the loot becomes the player's, then back to where they entered. */
-    public static void extract(DungeonSavedData data, DungeonRun run, RunMember member, ServerPlayer player) {
+    /**
+     * Successful extraction: the loot becomes the player's, then back to where they entered. {@code exit} names how
+     * they left for the run record: the extraction point's condition, {@link RunRecords#EXIT_PAID} or
+     * {@link RunRecords#EXIT_COMMAND}.
+     */
+    public static void extract(DungeonSavedData data, DungeonRun run, RunMember member, ServerPlayer player,
+            String exit) {
         InventoryBackups.create(player, InventoryBackups.Kind.EXTRACT);
+        member.finish(RunMember.Outcome.EXTRACTED, exit, now(player.server));
         data.setMemberState(run, member, RunMember.State.EXTRACTED);
         CarriedItems.processPlayer(player, CarriedItems::clearAll, ignored -> {
         });
@@ -242,6 +252,7 @@ public final class DungeonManager {
     /** Called by the death handler once the player's items are settled. */
     static void onMemberDied(DungeonRun run, RunMember member, ServerPlayer player, boolean timeout) {
         DungeonSavedData data = DungeonSavedData.get(player.server);
+        member.finish(timeout ? RunMember.Outcome.TIMEOUT : RunMember.Outcome.DIED, null, now(player.server));
         data.setMemberState(run, member, RunMember.State.DEAD);
         run.channelTicks().remove(member.playerId());
         player.awardStat(ModStats.DUNGEON_DEATHS.get());
@@ -264,6 +275,7 @@ public final class DungeonManager {
             if (player == null) {
                 data.putPending(member.playerId(),
                         new PendingSettlement(run.id(), PendingSettlement.Outcome.DIED, member.returnPoint()));
+                member.finish(RunMember.Outcome.OFFLINE_TIMEOUT, null, now(server));
                 data.setMemberState(run, member, RunMember.State.DEAD);
                 continue;
             }
@@ -279,7 +291,7 @@ public final class DungeonManager {
                 abandon(data, run, member, player, true);
             }
         }
-        closeRun(server, data, run);
+        closeRun(server, data, run, RunRecords.END_TIMEOUT);
     }
 
     /** Settles an INSIDE member as dead without a death (loot removed, sent back if still in the dungeon). */
@@ -314,14 +326,17 @@ public final class DungeonManager {
                 .withStyle(ChatFormatting.YELLOW), true);
     }
 
-    private static void closeRun(MinecraftServer server, DungeonSavedData data, DungeonRun run) {
+    private static void closeRun(MinecraftServer server, DungeonSavedData data, DungeonRun run, String end) {
+        long now = now(server);
         for (RunMember member : run.members()) {
             if (member.isInside()) {
                 // Should not happen; never strand a player.
                 data.putPending(member.playerId(),
                         new PendingSettlement(run.id(), PendingSettlement.Outcome.EXTRACTED, member.returnPoint()));
+                member.finish(RunMember.Outcome.STRANDED, null, now);
             }
         }
+        RunRecords.append(server, run, now, end);
         data.removeRun(run.id());
         ActiveLayouts.remove(run.slot());
         DungeonMobs.forgetRun(run.id());
@@ -408,13 +423,16 @@ public final class DungeonManager {
     /** Server start: every run still open counts as a successful extraction for everyone inside. */
     public static void settleAllOnStartup(MinecraftServer server, boolean dimensionWiped) {
         DungeonSavedData data = DungeonSavedData.get(server);
+        long now = now(server);
         for (DungeonRun run : data.runsSnapshot()) {
             for (RunMember member : run.members()) {
                 if (member.isInside()) {
                     data.putPending(member.playerId(), new PendingSettlement(run.id(),
                             PendingSettlement.Outcome.EXTRACTED, member.returnPoint()));
+                    member.finish(RunMember.Outcome.RESTART, null, now);
                 }
             }
+            RunRecords.append(server, run, now, RunRecords.END_RESTART);
             data.removeRun(run.id());
             GuGuAddons.LOGGER.info("Dungeon run {} was open at shutdown; settled as extraction", run.id());
         }

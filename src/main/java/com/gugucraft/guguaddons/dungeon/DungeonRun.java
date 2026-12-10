@@ -15,7 +15,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 
 /** One dungeon run: its slot, timer, parameters, roster and extraction points. */
 public final class DungeonRun {
@@ -28,6 +30,10 @@ public final class DungeonRun {
     private final long startTick;
     private long endTick;
     private final RunParams params;
+    /** Permit modifiers the run was opened with, in the order they were applied (for the run record, D17). */
+    private final List<ResourceLocation> modifiers;
+    /** Wall-clock start (epoch millis), for the run record (D17). */
+    private final long startedAt;
     private final Map<UUID, RunMember> members = new LinkedHashMap<>();
     private final List<ExtractionPoint> extractionPoints = new ArrayList<>();
 
@@ -35,7 +41,7 @@ public final class DungeonRun {
     private final Map<UUID, Integer> channelTicks = new HashMap<>();
 
     public DungeonRun(int id, int slot, @Nullable UUID teamId, BlockPos origin, BlockPos spawn, long startTick,
-            long endTick, RunParams params) {
+            long endTick, RunParams params, List<ResourceLocation> modifiers, long startedAt) {
         this.id = id;
         this.slot = slot;
         this.teamId = teamId;
@@ -44,6 +50,8 @@ public final class DungeonRun {
         this.startTick = startTick;
         this.endTick = endTick;
         this.params = params;
+        this.modifiers = List.copyOf(modifiers);
+        this.startedAt = startedAt;
     }
 
     public int id() {
@@ -81,6 +89,14 @@ public final class DungeonRun {
 
     public RunParams params() {
         return params;
+    }
+
+    public List<ResourceLocation> modifiers() {
+        return modifiers;
+    }
+
+    public long startedAt() {
+        return startedAt;
     }
 
     public Collection<RunMember> members() {
@@ -137,6 +153,12 @@ public final class DungeonRun {
         tag.putLong("Start", startTick);
         tag.putLong("End", endTick);
         tag.put("Params", params.save());
+        ListTag modifierList = new ListTag();
+        for (ResourceLocation modifier : modifiers) {
+            modifierList.add(StringTag.valueOf(modifier.toString()));
+        }
+        tag.put("Modifiers", modifierList);
+        tag.putLong("StartedAt", startedAt);
         ListTag memberList = new ListTag();
         for (RunMember member : members.values()) {
             memberList.add(member.save());
@@ -151,6 +173,13 @@ public final class DungeonRun {
     }
 
     public static DungeonRun load(CompoundTag tag) {
+        List<ResourceLocation> modifiers = new ArrayList<>();
+        for (Tag raw : tag.getList("Modifiers", Tag.TAG_STRING)) {
+            ResourceLocation modifier = ResourceLocation.tryParse(raw.getAsString());
+            if (modifier != null) {
+                modifiers.add(modifier);
+            }
+        }
         DungeonRun run = new DungeonRun(
                 tag.getInt("Id"),
                 tag.getInt("Slot"),
@@ -159,7 +188,9 @@ public final class DungeonRun {
                 NbtUtils.readBlockPos(tag, "Spawn").orElse(BlockPos.ZERO),
                 tag.getLong("Start"),
                 tag.getLong("End"),
-                RunParams.load(tag.getCompound("Params")));
+                RunParams.load(tag.getCompound("Params")),
+                modifiers,
+                tag.getLong("StartedAt"));
         for (Tag raw : tag.getList("Members", Tag.TAG_COMPOUND)) {
             RunMember member = RunMember.load((CompoundTag) raw);
             if (member != null) {
