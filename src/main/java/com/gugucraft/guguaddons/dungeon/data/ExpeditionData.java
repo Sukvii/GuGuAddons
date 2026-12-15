@@ -267,7 +267,8 @@ public final class ExpeditionData {
                     GsonHelper.getAsInt(entry, "weight", 1),
                     Set.copyOf(rings),
                     GsonHelper.getAsString(entry, "condition", "none"),
-                    GsonHelper.getAsString(entry, "kind", "")));
+                    GsonHelper.getAsString(entry, "kind", ""),
+                    GsonHelper.getAsString(entry, "valuables", "")));
         }
         return List.copyOf(result);
     }

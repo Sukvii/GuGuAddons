@@ -154,7 +154,7 @@ public final class LayoutGenerator {
             Vec3i rotated = template.getSize(rotation);
             BoundingBox box = BoundingBox.fromCorners(cellMin, cellMin.offset(rotated.getX() - 1,
                     rotated.getY() - 1, rotated.getZ() - 1));
-            pieces.add(new RunLayout.Piece(entry.template(), zero, rotation, box, ring, kind));
+            pieces.add(new RunLayout.Piece(entry.template(), zero, rotation, box, ring, kind, entry.valuables()));
 
             if (kind == RunLayout.Kind.START) {
                 spawn = cellMin.offset(center, theme.doorY(), center);
@@ -314,7 +314,7 @@ public final class LayoutGenerator {
         Vec3i rotated = template.getSize(rotation);
         BoundingBox box = BoundingBox.fromCorners(footprint, footprint.offset(rotated.getX() - 1, rotated.getY() - 1,
                 rotated.getZ() - 1));
-        return new RunLayout.Piece(entry.template(), zero, rotation, box, ring, RunLayout.Kind.TUNNEL);
+        return new RunLayout.Piece(entry.template(), zero, rotation, box, ring, RunLayout.Kind.TUNNEL, "");
     }
 
     private static StructureTemplate template(StructureTemplateManager manager,

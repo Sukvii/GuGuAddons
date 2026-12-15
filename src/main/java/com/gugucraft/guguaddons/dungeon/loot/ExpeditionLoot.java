@@ -13,12 +13,18 @@ public final class ExpeditionLoot {
     }
 
     public static ResourceLocation tiered(ResourceLocation table, int tier) {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         ResourceLocation variant = table.withSuffix("/tier_" + tier);
-        if (server != null && server.reloadableRegistries()
-                .getLootTable(ResourceKey.create(Registries.LOOT_TABLE, variant)) != LootTable.EMPTY) {
-            return variant;
-        }
-        return table;
+        return loaded(variant) ? variant : table;
+    }
+
+    /** Whether {@code table} or its variant for {@code tier} is loaded. */
+    public static boolean exists(ResourceLocation table, int tier) {
+        return loaded(table.withSuffix("/tier_" + tier)) || loaded(table);
+    }
+
+    private static boolean loaded(ResourceLocation table) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        return server != null && server.reloadableRegistries()
+                .getLootTable(ResourceKey.create(Registries.LOOT_TABLE, table)) != LootTable.EMPTY;
     }
 }

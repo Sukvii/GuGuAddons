@@ -7,6 +7,7 @@ import com.gugucraft.guguaddons.block.custom.expedition.ContainerMarkerBlock;
 import com.gugucraft.guguaddons.block.custom.expedition.ExpeditionCrateBlock;
 import com.gugucraft.guguaddons.block.entity.ExpeditionCrateBlockEntity;
 import com.gugucraft.guguaddons.dungeon.RunParams;
+import com.gugucraft.guguaddons.dungeon.loot.ExpeditionLoot;
 import com.gugucraft.guguaddons.registry.ModBlocks;
 
 import net.minecraft.core.BlockPos;
@@ -42,12 +43,27 @@ final class ExpeditionContainerPlacement {
         }
         ExpeditionCrateBlockEntity.Trap trap = random.nextDouble() < params.trapChance(piece.ring())
                 ? TRAPS[random.nextInt(TRAPS.length)] : ExpeditionCrateBlockEntity.Trap.NONE;
-        ResourceLocation loot = layout.theme().containerLootPrefix().withSuffix("/" + kind.getSerializedName());
+        ResourceLocation loot = loot(layout, piece, kind);
         var nbt = ExpeditionCrateBlockEntity.settings(layout.runId(), params.tier(), loot,
                 (float) params.get(RunParams.REVEAL_TIME), random.nextLong(), trap);
         BlockState state = crate(kind).defaultBlockState().setValue(ExpeditionCrateBlock.FACING,
                 templateFacing(rotation, facingCenter(piece, info.pos(), random)));
         return new StructureTemplate.StructureBlockInfo(info.pos(), state, nbt);
+    }
+
+    /**
+     * The container's loot table. Valuables boxes take the table of their room's valuables category (D20) when
+     * the pack has one, so a room mostly yields its own kind of valuables.
+     */
+    private static ResourceLocation loot(RunLayout layout, RunLayout.Piece piece, ContainerMarkerBlock.Kind kind) {
+        ResourceLocation table = layout.theme().containerLootPrefix().withSuffix("/" + kind.getSerializedName());
+        if (kind == ContainerMarkerBlock.Kind.VALUABLES && !piece.valuables().isEmpty()) {
+            ResourceLocation category = table.withSuffix("/" + piece.valuables());
+            if (ExpeditionLoot.exists(category, layout.params().tier())) {
+                return category;
+            }
+        }
+        return table;
     }
 
     /** The horizontal direction from {@code pos} towards the middle of its room. */

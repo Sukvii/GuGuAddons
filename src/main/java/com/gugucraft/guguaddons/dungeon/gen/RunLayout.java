@@ -55,8 +55,10 @@ public record RunLayout(
      * @param zero  template origin to place at (already adjusted for the rotation)
      * @param box   world area the piece covers
      * @param ring  0 start, 1 inner, 2 middle, 3 outer
+     * @param valuables valuables category of the room (D20, {@link ExpeditionTheme.RoomEntry#valuables()}), empty
+     *                  for none
      */
     public record Piece(ResourceLocation template, BlockPos zero, Rotation rotation, BoundingBox box, int ring,
-            Kind kind) {
+            Kind kind, String valuables) {
     }
 }
