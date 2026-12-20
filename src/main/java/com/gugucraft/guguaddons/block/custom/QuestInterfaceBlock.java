@@ -98,16 +98,4 @@ public class QuestInterfaceBlock extends BaseEntityBlock implements IWrenchable 
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
-
-    @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos fromPos,
-            boolean isMoving) {
-        super.neighborChanged(state, level, pos, neighborBlock, fromPos, isMoving);
-        if (!level.isClientSide) {
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof QuestInterfaceBlockEntity questInterface) {
-                questInterface.requestStructureRefresh();
-            }
-        }
-    }
 }

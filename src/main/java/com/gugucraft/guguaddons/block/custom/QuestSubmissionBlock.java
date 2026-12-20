@@ -2,6 +2,8 @@ package com.gugucraft.guguaddons.block.custom;
 
 import com.gugucraft.guguaddons.block.entity.QuestSubmissionBlockEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -82,15 +84,11 @@ public class QuestSubmissionBlock extends BaseEntityBlock implements IWrenchable
                 .getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY);
         if (be instanceof QuestSubmissionBlockEntity submissionBe) {
             ItemStack stack = new ItemStack(this);
-            // Manually save ProcessingSpeed to BLOCK_ENTITY_DATA component so BlockItem
-            // applies it on placement
-            net.minecraft.nbt.CompoundTag tag = stack
-                    .getOrDefault(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA,
-                            net.minecraft.world.item.component.CustomData.EMPTY)
-                    .copyTag();
-            tag.putInt("ProcessingSpeed", submissionBe.getProcessingSpeed());
-            stack.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA,
-                    net.minecraft.world.item.component.CustomData.of(tag));
+            if (submissionBe.getProcessingSpeed() > 1) {
+                CompoundTag tag = new CompoundTag();
+                tag.putInt("ProcessingSpeed", submissionBe.getProcessingSpeed());
+                BlockItem.setBlockEntityData(stack, submissionBe.getType(), tag);
+            }
             return java.util.List.of(stack);
         }
         return super.getDrops(state, params);

@@ -25,6 +25,7 @@ import dev.ftb.mods.ftbquests.quest.task.Task;
 import dev.ftb.mods.ftbquests.quest.task.neoforge.ForgeEnergyTask;
 import dev.ftb.mods.ftbquests.util.ConfigQuestObject;
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.createmod.catnip.lang.FontHelper.Palette;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
@@ -44,6 +45,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -224,107 +226,86 @@ public class QuestInterfaceBlockEntity extends NeoForgeTaskScreenBlockEntity
         refreshCurrentState();
     }
 
-    public void notifyInputSpeedChanged(BlockPos inputPos) {
-        if (level == null || level.isClientSide) {
+    // Only touch the loaded index here. This also runs during chunk unload, when
+    // a world lookup or an immediate rebuild could synchronously load neighbors.
+    private void queueRefresh(LoadedInterfaceState state) {
+        if (isRemoved()) {
             return;
         }
-
-        if (cachedInputPos != null && cachedInputPos.equals(inputPos) && !structureDirty) {
-            refreshSyncedSpeedIfNeeded();
-            return;
-        }
-
-        if (isBlockInStructure(inputPos)) {
-            requestStructureRefresh();
-        }
+        structureDirty = true;
+        state.pending.add(this);
+        invalidateTeamSelection(level, getTeamId());
     }
 
-    public static void requestStructureRefreshAround(Level level, BlockPos changedPos) {
-        if (level == null || level.isClientSide) {
-            return;
-        }
-
-        for (QuestInterfaceBlockEntity questInterface : getLoadedInterfaces(level)) {
-            if (questInterface.isRemoved() || questInterface.level != level) {
-                continue;
-            }
-            if (questInterface.isBlockInStructure(changedPos)) {
-                questInterface.requestStructureRefresh();
-            }
-        }
+    public static void markStructureDirtyAround(Level level, BlockPos pos) {
+        queueNearby(level, pos, false);
     }
 
-    /**
-     * Non-loading variant for unload/shutdown paths. Only flags already-loaded
-     * interfaces whose structure covers {@code changedPos} as dirty, without
-     * recomputing state or touching the world. The next on-demand read (or a
-     * later normal refresh) will reconcile. Uses only the interface's own cached
-     * block state (isBlockInStructureCached) and never calls level.getBlockState
-     * / level.getBlockEntity / level.getChunk, so it cannot trigger synchronous
-     * chunk loading during "Saving worlds".
-     */
-    public static void markStructureDirtyAround(Level level, BlockPos changedPos) {
-        if (level == null || level.isClientSide) {
+    static void notifyInputSpeedChangedAround(Level level, BlockPos pos) {
+        queueNearby(level, pos, true);
+    }
+
+    private static void queueNearby(Level level, BlockPos pos, boolean speedOnly) {
+        LoadedInterfaceState state = LOADED_INTERFACE_STATES.get(level);
+        if (state == null) {
             return;
         }
-
-        for (QuestInterfaceBlockEntity questInterface : getLoadedInterfaces(level)) {
-            if (questInterface.isRemoved() || questInterface.level != level) {
-                continue;
-            }
-            if (questInterface.isBlockInStructureCached(changedPos)) {
-                questInterface.structureDirty = true;
-                invalidateTeamSelection(level, questInterface.getTeamId());
+        List<QuestInterfaceBlockEntity> nearby = state.byChunk.get(ChunkPos.asLong(pos));
+        if (nearby == null) {
+            return;
+        }
+        for (int i = 0; i < nearby.size(); i++) {
+            QuestInterfaceBlockEntity controller = nearby.get(i);
+            if (speedOnly) {
+                if (pos.equals(controller.cachedInputPos)) {
+                    state.pending.add(controller);
+                }
+            } else if (controller.isBlockInStructure(pos)) {
+                controller.queueRefresh(state);
             }
         }
     }
 
-    public static void notifyInputSpeedChangedAround(Level level, BlockPos inputPos) {
-        if (level == null || level.isClientSide) {
+    public static void markStructureDirtyForChunk(Level level, ChunkPos pos) {
+        LoadedInterfaceState state = LOADED_INTERFACE_STATES.get(level);
+        if (state == null) {
             return;
         }
+        List<QuestInterfaceBlockEntity> nearby = state.byChunk.get(pos.toLong());
+        if (nearby != null) {
+            nearby.forEach(controller -> controller.queueRefresh(state));
+        }
+    }
 
-        for (QuestInterfaceBlockEntity questInterface : getLoadedInterfaces(level)) {
-            if (questInterface.isRemoved() || questInterface.level != level) {
-                continue;
-            }
-            if (questInterface.isBlockInStructure(inputPos)) {
-                questInterface.notifyInputSpeedChanged(inputPos);
+    public static void flushStructureChanges(Level level) {
+        LoadedInterfaceState state = LOADED_INTERFACE_STATES.get(level);
+        if (state == null || state.pending.isEmpty()) {
+            return;
+        }
+        List<QuestInterfaceBlockEntity> pending = List.copyOf(state.pending);
+        state.pending.clear();
+        for (QuestInterfaceBlockEntity controller : pending) {
+            if (!controller.isRemoved() && level.isLoaded(controller.worldPosition)) {
+                controller.getStructureSpeed();
             }
         }
     }
 
-    public static void requestStructureRefreshForChunk(Level level, ChunkPos chunkPos) {
-        if (level == null || level.isClientSide) {
-            return;
+    @Nullable
+    static QuestInterfaceBlockEntity findController(Level level, BlockPos pos) {
+        LoadedInterfaceState state = LOADED_INTERFACE_STATES.get(level);
+        if (state == null) {
+            return null;
         }
-
-        for (QuestInterfaceBlockEntity questInterface : getLoadedInterfaces(level)) {
-            if (questInterface.intersectsChunk(chunkPos)) {
-                questInterface.requestStructureRefresh();
+        List<QuestInterfaceBlockEntity> nearby = state.byChunk.get(ChunkPos.asLong(pos));
+        if (nearby != null) {
+            for (QuestInterfaceBlockEntity controller : nearby) {
+                if (!controller.isRemoved() && controller.isBlockInStructure(pos) && controller.isStructureFormed()) {
+                    return controller;
+                }
             }
         }
-    }
-
-    /**
-     * Non-loading variant for the chunk unload / shutdown path. Flags loaded
-     * interfaces intersecting {@code chunkPos} as dirty without recomputing
-     * state or sending block updates, so it never waits on chunk access.
-     */
-    public static void markStructureDirtyForChunk(Level level, ChunkPos chunkPos) {
-        if (level == null || level.isClientSide) {
-            return;
-        }
-
-        for (QuestInterfaceBlockEntity questInterface : getLoadedInterfaces(level)) {
-            if (questInterface.isRemoved() || questInterface.level != level) {
-                continue;
-            }
-            if (questInterface.intersectsChunk(chunkPos)) {
-                questInterface.structureDirty = true;
-                invalidateTeamSelection(level, questInterface.getTeamId());
-            }
-        }
+        return null;
     }
 
     public ItemStack submitItem(ItemStack stack, boolean simulate) {
@@ -361,71 +342,21 @@ public class QuestInterfaceBlockEntity extends NeoForgeTaskScreenBlockEntity
         return isFormed;
     }
 
-    public boolean isBlockInStructure(BlockPos pos) {
-        if (level == null) {
+    // Every cell of the 5 x 4 x 3 pattern is occupied. Project onto the
+    // facing axis instead of rebuilding and comparing every pattern coordinate.
+    private boolean isBlockInStructure(BlockPos pos) {
+        int dy = pos.getY() - worldPosition.getY();
+        int dx = pos.getX() - worldPosition.getX();
+        int dz = pos.getZ() - worldPosition.getZ();
+        if (dy < -1 || dy > 2 || Math.abs(dx) > STRUCTURE_RADIUS || Math.abs(dz) > STRUCTURE_RADIUS) {
             return false;
         }
-
-        return isBlockInStructure(pos, level.getBlockState(getBlockPos()));
-    }
-
-    /**
-     * Non-loading geometry check. Uses the block entity's own cached state
-     * ({@link #getBlockState()}) instead of querying the level, so it can be
-     * called on unload/shutdown paths without touching level.getBlockState /
-     * level.getBlockEntity / level.getChunk.
-     */
-    public boolean isBlockInStructureCached(BlockPos pos) {
-        return isBlockInStructure(pos, getBlockState());
-    }
-
-    /**
-     * Pure geometry: tests whether {@code pos} is one of the pattern cells for
-     * an interface centered here and oriented per {@code centerState}. Reads no
-     * world state of its own.
-     */
-    private boolean isBlockInStructure(BlockPos pos, BlockState centerState) {
-        if (!centerState.hasProperty(QuestInterfaceBlock.FACING)) {
+        BlockState state = getBlockState();
+        if (!state.hasProperty(QuestInterfaceBlock.FACING)) {
             return false;
         }
-
-        Direction facing = centerState.getValue(QuestInterfaceBlock.FACING);
-        Direction left = facing.getClockWise();
-        Direction backwards = facing.getOpposite();
-
-        BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
-        for (int depth = 0; depth < PATTERN.length; depth++) {
-            String[] layer = PATTERN[depth];
-            for (int row = 0; row < layer.length; row++) {
-                String rowPattern = layer[row];
-                for (int col = 0; col < rowPattern.length(); col++) {
-                    if (rowPattern.charAt(col) == ' ') {
-                        continue;
-                    }
-
-                    mutablePos.set(getBlockPos());
-                    if (depth != 0) {
-                        mutablePos.move(backwards, depth);
-                    }
-
-                    int horizontalOffset = 2 - col;
-                    if (horizontalOffset != 0) {
-                        mutablePos.move(left, horizontalOffset);
-                    }
-
-                    int verticalOffset = 2 - row;
-                    if (verticalOffset != 0) {
-                        mutablePos.move(Direction.UP, verticalOffset);
-                    }
-
-                    if (mutablePos.equals(pos)) {
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return false;
+        Direction facing = state.getValue(QuestInterfaceBlock.FACING);
+        return dx * facing.getStepX() + dz * facing.getStepZ() <= 0;
     }
 
     @Override
@@ -564,7 +495,7 @@ public class QuestInterfaceBlockEntity extends NeoForgeTaskScreenBlockEntity
         int submissionCount = 0;
         BlockPos foundInputPos = null;
 
-        BlockState centerState = level.getBlockState(getBlockPos());
+        BlockState centerState = getBlockState();
         if (!centerState.hasProperty(QuestInterfaceBlock.FACING)) {
             structureValid = false;
         } else {
@@ -672,12 +603,9 @@ public class QuestInterfaceBlockEntity extends NeoForgeTaskScreenBlockEntity
         }
 
         candidateSpeed = currentInputSpeed;
-        UUID teamId = getTeamId();
-        if (hasAssignedTeam(teamId)) {
-            refreshTeamSelection(level, teamId);
-        } else {
-            applyResolvedState(null);
-        }
+        // The caller already resolved the active terminal. A speed change alone
+        // does not dirty team selection, but still has to update the synced RPM.
+        applyResolvedState(getBlockPos());
     }
 
     private void applyResolvedState(@Nullable BlockPos activePos) {
@@ -706,19 +634,23 @@ public class QuestInterfaceBlockEntity extends NeoForgeTaskScreenBlockEntity
         return blockEntity instanceof QuestInputBlockEntity inputBlockEntity ? inputBlockEntity.getSpeed() : 0.0f;
     }
 
-    private boolean intersectsChunk(ChunkPos chunkPos) {
-        int minBlockX = chunkPos.getMinBlockX();
-        int maxBlockX = chunkPos.getMaxBlockX();
-        int minBlockZ = chunkPos.getMinBlockZ();
-        int maxBlockZ = chunkPos.getMaxBlockZ();
-
-        int structureMinX = getBlockPos().getX() - STRUCTURE_RADIUS;
-        int structureMaxX = getBlockPos().getX() + STRUCTURE_RADIUS;
-        int structureMinZ = getBlockPos().getZ() - STRUCTURE_RADIUS;
-        int structureMaxZ = getBlockPos().getZ() + STRUCTURE_RADIUS;
-
-        return structureMaxX >= minBlockX && structureMinX <= maxBlockX
-                && structureMaxZ >= minBlockZ && structureMinZ <= maxBlockZ;
+    // A terminal can reach at most four chunks, even if its orientation changes.
+    private void updateChunkIndex(LoadedInterfaceState state, boolean add) {
+        int x = worldPosition.getX();
+        int z = worldPosition.getZ();
+        for (int cx = (x - STRUCTURE_RADIUS) >> 4; cx <= (x + STRUCTURE_RADIUS) >> 4; cx++) {
+            for (int cz = (z - STRUCTURE_RADIUS) >> 4; cz <= (z + STRUCTURE_RADIUS) >> 4; cz++) {
+                long chunk = ChunkPos.asLong(cx, cz);
+                if (add) {
+                    state.byChunk.computeIfAbsent(chunk, ignored -> new ArrayList<>()).add(this);
+                } else {
+                    List<QuestInterfaceBlockEntity> nearby = state.byChunk.get(chunk);
+                    if (nearby != null && nearby.remove(this) && nearby.isEmpty()) {
+                        state.byChunk.remove(chunk);
+                    }
+                }
+            }
+        }
     }
 
     private boolean isSuitableTask(TeamData data, QuestObjectBase object) {
@@ -750,8 +682,9 @@ public class QuestInterfaceBlockEntity extends NeoForgeTaskScreenBlockEntity
 
     private static void registerLoadedInterface(QuestInterfaceBlockEntity blockEntity) {
         LoadedInterfaceState state = getLoadedInterfaceState(blockEntity.level);
-        state.loadedInterfaces.remove(blockEntity);
-        state.loadedInterfaces.add(blockEntity);
+        if (state.loadedInterfaces.add(blockEntity)) {
+            blockEntity.updateChunkIndex(state, true);
+        }
         invalidateTeamSelection(blockEntity.level, blockEntity.getTeamId());
     }
 
@@ -762,8 +695,11 @@ public class QuestInterfaceBlockEntity extends NeoForgeTaskScreenBlockEntity
         }
 
         LoadedInterfaceState state = getLoadedInterfaceState(level);
-        state.loadedInterfaces.remove(blockEntity);
-        state.loadedInterfaces.removeIf(loadedInterface -> loadedInterface.isRemoved() || loadedInterface.level != level);
+        if (!state.loadedInterfaces.remove(blockEntity)) {
+            return;
+        }
+        state.pending.remove(blockEntity);
+        blockEntity.updateChunkIndex(state, false);
         invalidateTeamSelection(level, teamId);
         // refreshNow == false on the unload/shutdown path: only detach + mark the
         // team selection dirty. Recomputing here (refreshTeamInterfaces) would
@@ -848,7 +784,9 @@ public class QuestInterfaceBlockEntity extends NeoForgeTaskScreenBlockEntity
     }
 
     private static final class LoadedInterfaceState {
-        private final List<QuestInterfaceBlockEntity> loadedInterfaces = new ArrayList<>();
+        private final LinkedHashSet<QuestInterfaceBlockEntity> loadedInterfaces = new LinkedHashSet<>();
+        private final LinkedHashSet<QuestInterfaceBlockEntity> pending = new LinkedHashSet<>();
+        private final Long2ObjectOpenHashMap<List<QuestInterfaceBlockEntity>> byChunk = new Long2ObjectOpenHashMap<>();
         private final Map<UUID, TeamSelection> teamSelections = new java.util.HashMap<>();
     }
 

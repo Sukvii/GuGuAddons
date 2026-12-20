@@ -23,7 +23,6 @@ public class QuestSubmissionBlockEntity extends BlockEntity {
 
     private long lastSubmissionTime = 0;
     private int processingSpeed = 1;
-    private BlockPos cachedControllerPos = null;
 
     private int getCooldown() {
         return Math.max(1, 20 / Math.max(1, processingSpeed));
@@ -42,7 +41,7 @@ public class QuestSubmissionBlockEntity extends BlockEntity {
 
         @Override
         public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
-            if (level == null || stack.isEmpty())
+            if (level == null || level.isClientSide || stack.isEmpty())
                 return stack;
 
             // Check cooldown
@@ -50,61 +49,18 @@ public class QuestSubmissionBlockEntity extends BlockEntity {
                 return stack;
             }
 
-            BlockPos myPos = getBlockPos();
-
-            // 1. Try Cached Controller
-            if (cachedControllerPos != null) {
-                BlockEntity be = level.getBlockEntity(cachedControllerPos);
-                if (be instanceof QuestInterfaceBlockEntity interfaceBe) {
-                    if (interfaceBe.isStructureFormed() && interfaceBe.isBlockInStructure(myPos)) {
-                        return trySubmitTo(interfaceBe, stack, simulate);
-                    }
-                }
-                // Cache invalid
-                cachedControllerPos = null;
-            }
-
-            // 2. Scan for the controller
-            for (int x = -2; x <= 2; x++) {
-                for (int y = -2; y <= 2; y++) {
-                    for (int z = -2; z <= 2; z++) {
-                        BlockPos target = myPos.offset(x, y, z);
-                        BlockEntity be = level.getBlockEntity(target);
-                        if (be instanceof QuestInterfaceBlockEntity interfaceBe) {
-                            if (interfaceBe.isStructureFormed() && interfaceBe.isBlockInStructure(myPos)) {
-                                cachedControllerPos = target;
-                                return trySubmitTo(interfaceBe, stack, simulate);
-                            }
-                        }
-                    }
-                }
-            }
-            return stack;
+            QuestInterfaceBlockEntity controller = QuestInterfaceBlockEntity.findController(level, worldPosition);
+            return controller == null ? stack : trySubmitTo(controller, stack, simulate);
         }
 
         private ItemStack trySubmitTo(QuestInterfaceBlockEntity interfaceBe, ItemStack stack, boolean simulate) {
-            // To enforce strict rate, we try to insert EXACTLY ONE item
-            ItemStack singleItem = stack.copy();
-            singleItem.setCount(1);
-
-            ItemStack remainderSingle = interfaceBe.submitItem(singleItem, simulate);
-
-            // If the single item was accepted (remainder is empty)
-            if (remainderSingle.isEmpty()) {
-                if (!simulate) {
-                    lastSubmissionTime = level.getGameTime();
-                    ItemStack result = stack.copy();
-                    result.shrink(1);
-                    return result;
-                }
-                // For simulation, we just indicate 1 item fewer
-                ItemStack result = stack.copy();
-                result.shrink(1);
-                return result;
-            } else {
-                // The item was rejected
+            if (!interfaceBe.submitItem(stack.copyWithCount(1), simulate).isEmpty()) {
                 return stack;
             }
+            if (!simulate) {
+                lastSubmissionTime = level.getGameTime();
+            }
+            return stack.copyWithCount(stack.getCount() - 1);
         }
 
         @Override

@@ -5,6 +5,7 @@
   "mixins": [
     "astages.ARecipeManagerAccessor",
     "BlockEntityOwnerMigrationMixin",
+    "QuestStructureChangeMixin",
     "create.AirCurrentMixin",
     "create.BasinOperatingBlockEntityMixin",
     "create.CrushingWheelBlockMixin",
