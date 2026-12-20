@@ -234,18 +234,26 @@ public final class StockUiService {
             return;
         }
 
-        int balanceBeforeDeduction = account.getBalance();
-        if (!account.deduct(totalCost, false)) {
+        // Reserve shares on the server thread first. Numismatics can debit
+        // overflow funds that getBalance()/setBalance() cannot restore.
+        if (!market.addHolding(playerId, stockIndex, shares)) {
             player.displayClientMessage(
-                    Component.translatable("menu.guguaddons.stock.error.insufficient_balance")
-                            .withStyle(ChatFormatting.RED),
+                    Component.translatable("menu.guguaddons.stock.error.position_limit").withStyle(ChatFormatting.RED),
                     true);
             return;
         }
-        if (!market.addHolding(playerId, stockIndex, shares)) {
-            account.setBalance(balanceBeforeDeduction);
+        boolean paid = false;
+        try {
+            paid = account.deduct(totalCost, false);
+        } finally {
+            if (!paid) {
+                market.removeHolding(playerId, stockIndex, shares);
+            }
+        }
+        if (!paid) {
             player.displayClientMessage(
-                    Component.translatable("menu.guguaddons.stock.error.position_limit").withStyle(ChatFormatting.RED),
+                    Component.translatable("menu.guguaddons.stock.error.insufficient_balance")
+                            .withStyle(ChatFormatting.RED),
                     true);
             return;
         }

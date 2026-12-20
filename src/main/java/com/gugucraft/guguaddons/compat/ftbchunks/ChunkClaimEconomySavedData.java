@@ -3,6 +3,7 @@ package com.gugucraft.guguaddons.compat.ftbchunks;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
@@ -14,7 +15,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 
 public class ChunkClaimEconomySavedData extends SavedData {
@@ -22,7 +22,9 @@ public class ChunkClaimEconomySavedData extends SavedData {
     private static final String CLAIMS_TAG = "Claims";
     private static final String PENDING_REFUNDS_TAG = "PendingRefunds";
 
-    private final Map<ChunkKey, ClaimPayment> payments = new HashMap<>();
+    private final Map<ChunkDimPos, ClaimPayment> payments = new HashMap<>();
+    // Only unsettled payments have a target team. Older saves have no such field.
+    private final Map<ChunkDimPos, UUID> pendingTeams = new HashMap<>();
     private final Map<UUID, Long> pendingRefunds = new HashMap<>();
 
     public static SavedData.Factory<ChunkClaimEconomySavedData> factory() {
@@ -47,12 +49,15 @@ public class ChunkClaimEconomySavedData extends SavedData {
                 continue;
             }
 
-            ChunkKey key = new ChunkKey(
+            ChunkDimPos key = new ChunkDimPos(
                     ResourceKey.create(Registries.DIMENSION, dimId),
                     claimTag.getInt("X"),
                     claimTag.getInt("Z"));
             ClaimPayment payment = new ClaimPayment(claimTag.getUUID("Payer"), Math.max(0, claimTag.getInt("Paid")));
             data.payments.put(key, payment);
+            if (claimTag.hasUUID("PendingTeam")) {
+                data.pendingTeams.put(key, claimTag.getUUID("PendingTeam"));
+            }
         }
 
         ListTag pendingRefundList = tag.getList(PENDING_REFUNDS_TAG, Tag.TAG_COMPOUND);
@@ -74,16 +79,20 @@ public class ChunkClaimEconomySavedData extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
-        for (Map.Entry<ChunkKey, ClaimPayment> entry : payments.entrySet()) {
-            ChunkKey key = entry.getKey();
+        for (Map.Entry<ChunkDimPos, ClaimPayment> entry : payments.entrySet()) {
+            ChunkDimPos key = entry.getKey();
             ClaimPayment payment = entry.getValue();
 
             CompoundTag claimTag = new CompoundTag();
-            claimTag.putString("Dim", key.dimension.location().toString());
-            claimTag.putInt("X", key.x);
-            claimTag.putInt("Z", key.z);
+            claimTag.putString("Dim", key.dimension().location().toString());
+            claimTag.putInt("X", key.x());
+            claimTag.putInt("Z", key.z());
             claimTag.putUUID("Payer", payment.payerId);
             claimTag.putInt("Paid", payment.paidAmount);
+            UUID pendingTeam = pendingTeams.get(key);
+            if (pendingTeam != null) {
+                claimTag.putUUID("PendingTeam", pendingTeam);
+            }
             list.add(claimTag);
         }
 
@@ -105,18 +114,37 @@ public class ChunkClaimEconomySavedData extends SavedData {
         return tag;
     }
 
-    public void recordClaim(ChunkDimPos pos, UUID payerId, int paidAmount) {
-        int paid = Math.max(0, paidAmount);
-        if (paid == 0) {
+    void reserveClaim(ChunkDimPos pos, UUID payerId, int paidAmount, UUID teamId) {
+        payments.put(pos, new ClaimPayment(payerId, paidAmount));
+        pendingTeams.put(pos, teamId);
+        setDirty();
+    }
+
+    boolean isPending(ChunkDimPos pos) {
+        return pendingTeams.containsKey(pos);
+    }
+
+    Set<ChunkDimPos> pendingClaims() {
+        return Set.copyOf(pendingTeams.keySet());
+    }
+
+    // Settle each reservation exactly once. A failed lookup must leave both
+    // the payment and its target team intact for the next reconciliation.
+    void settleClaim(ChunkDimPos pos, UUID actualTeam) {
+        UUID expectedTeam = pendingTeams.remove(pos);
+        if (expectedTeam == null) {
             return;
         }
-
-        payments.put(ChunkKey.from(pos), new ClaimPayment(payerId, paid));
+        if (!expectedTeam.equals(actualTeam)) {
+            ClaimPayment payment = payments.remove(pos);
+            addPendingRefund(payment.payerId(), payment.paidAmount());
+        }
         setDirty();
     }
 
     public Optional<ClaimPayment> removeClaim(ChunkDimPos pos) {
-        ClaimPayment removed = payments.remove(ChunkKey.from(pos));
+        pendingTeams.remove(pos);
+        ClaimPayment removed = payments.remove(pos);
         if (removed != null) {
             setDirty();
         }
@@ -157,11 +185,5 @@ public class ChunkClaimEconomySavedData extends SavedData {
     }
 
     public record ClaimPayment(UUID payerId, int paidAmount) {
-    }
-
-    private record ChunkKey(ResourceKey<Level> dimension, int x, int z) {
-        private static ChunkKey from(ChunkDimPos pos) {
-            return new ChunkKey(pos.dimension(), pos.x(), pos.z());
-        }
     }
 }

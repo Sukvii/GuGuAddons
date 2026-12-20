@@ -2,14 +2,12 @@ package com.gugucraft.guguaddons.compat.ftbchunks;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -31,7 +29,6 @@ import dev.ithundxr.createnumismatics.content.backend.BankAccount;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -40,7 +37,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @EventBusSubscriber(modid = GuGuAddons.MODID)
 public class ChunkClaimEconomyHandler {
     private static final Map<UUID, PendingClaimSession> PENDING_SESSIONS = new HashMap<>();
-    private static final Map<UUID, Set<ChunkKey>> BYPASS_CLAIMS = new HashMap<>();
+    private static final Map<UUID, ClaimAttempt> BYPASS_CLAIMS = new HashMap<>();
     private static final AtomicInteger NEXT_SESSION_ID = new AtomicInteger(1);
 
     private static final String MSG_CONFIRM_REQUIRED = "message.guguaddons.chunk_claim_confirmation_required";
@@ -48,6 +45,9 @@ public class ChunkClaimEconomyHandler {
     private static final String MSG_CONFIRM_TIMEOUT = "message.guguaddons.chunk_claim_confirmation_timeout";
     private static final String MSG_NO_VALID_CHUNKS = "message.guguaddons.chunk_claim_no_valid_targets";
     private static final String MSG_TEAM_NOT_FOUND = "message.guguaddons.chunk_claim_team_not_found";
+    private static final String MSG_TOO_EXPENSIVE = "message.guguaddons.chunk_claim_split_batch";
+    private static final String MSG_CHANGED = "message.guguaddons.chunk_claim_session_changed";
+    private static final String MSG_PENDING = "message.guguaddons.chunk_claim_pending";
     private static final String MSG_NOT_ENOUGH_FUNDS = "message.guguaddons.chunk_claim_insufficient_funds";
     private static final String MSG_CLAIM_RESULT = "message.guguaddons.chunk_claim_result";
     private static final String MSG_REFUND_RECEIVED = "message.guguaddons.chunk_refund_received";
@@ -71,19 +71,19 @@ public class ChunkClaimEconomyHandler {
             return CompoundEventResult.pass();
         }
 
-        ChunkKey key = ChunkKey.from(chunk.getPos());
-        Set<ChunkKey> bypass = BYPASS_CLAIMS.get(player.getUUID());
-        if (bypass != null && bypass.remove(key)) {
-            if (bypass.isEmpty()) {
-                BYPASS_CLAIMS.remove(player.getUUID());
-            }
+        ChunkDimPos key = chunk.getPos();
+        UUID teamId = chunk.getTeamData().getTeam().getId();
+        ClaimAttempt attempt = BYPASS_CLAIMS.get(player.getUUID());
+        if (attempt != null && attempt.pos().equals(key) && attempt.teamId().equals(teamId)) {
+            BYPASS_CLAIMS.remove(player.getUUID());
             return CompoundEventResult.pass();
+        }
+        if (ChunkClaimEconomySavedData.get(source.getServer()).isPending(key)) {
+            return CompoundEventResult.interruptFalse(ClaimResult.customProblem(MSG_PENDING));
         }
 
         long tick = player.serverLevel().getServer().getTickCount();
         PendingClaimSession session = PENDING_SESSIONS.get(player.getUUID());
-        UUID teamId = chunk.getTeamData().getTeam().getId();
-
         boolean mustCreateSession = session == null
                 || session.prompted
                 || !session.teamId.equals(teamId)
@@ -111,6 +111,8 @@ public class ChunkClaimEconomyHandler {
         }
 
         ChunkClaimEconomySavedData savedData = ChunkClaimEconomySavedData.get(server);
+        // Unclaim is proof of the previous owner, even if a query was pending.
+        savedData.settleClaim(chunk.getPos(), chunk.getTeamData().getTeam().getId());
         Optional<ChunkClaimEconomySavedData.ClaimPayment> removed = savedData.removeClaim(chunk.getPos());
         if (removed.isEmpty()) {
             return;
@@ -132,7 +134,20 @@ public class ChunkClaimEconomyHandler {
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
-        flushPendingRefunds(server);
+        ChunkClaimEconomySavedData data = ChunkClaimEconomySavedData.get(server);
+        if (server.getTickCount() % 20 == 0) {
+            for (ChunkDimPos pos : data.pendingClaims()) {
+                try {
+                    data.settleClaim(pos, ownerOf(pos));
+                } catch (RuntimeException unavailable) {
+                    // Leave the reservation persisted, without spamming the log every second.
+                    if (server.getTickCount() % 1200 == 0) {
+                        GuGuAddons.LOGGER.warn("Claim settlement still pending at {}", pos, unavailable);
+                    }
+                }
+            }
+        }
+        flushPendingRefunds(server, data);
 
         if (PENDING_SESSIONS.isEmpty()) {
             return;
@@ -151,10 +166,16 @@ public class ChunkClaimEconomyHandler {
             }
 
             if (!session.prompted && tick >= session.promptAtTick) {
+                session.unitPrice = getClaimPrice();
+                long total = (long) session.unitPrice * session.claims.size();
+                if (total <= 0 || total > Integer.MAX_VALUE) {
+                    iterator.remove();
+                    ChunkClaimEconomyNetwork.sendToast(player, total <= 0 ? MSG_CHANGED : MSG_TOO_EXPENSIVE);
+                    continue;
+                }
                 session.prompted = true;
                 session.promptedTick = tick;
-                ChunkClaimEconomyNetwork.sendClaimPrompt(player, session.id, session.claims.size(),
-                        safeMultiply(getClaimPrice(), session.claims.size()));
+                ChunkClaimEconomyNetwork.sendClaimPrompt(player, session.id, session.claims.size(), (int) total);
                 continue;
             }
 
@@ -172,8 +193,7 @@ public class ChunkClaimEconomyHandler {
         NEXT_SESSION_ID.set(1);
     }
 
-    private static void flushPendingRefunds(MinecraftServer server) {
-        ChunkClaimEconomySavedData savedData = ChunkClaimEconomySavedData.get(server);
+    private static void flushPendingRefunds(MinecraftServer server, ChunkClaimEconomySavedData savedData) {
         for (Map.Entry<UUID, Long> entry : savedData.getPendingRefundsSnapshot().entrySet()) {
             long totalRefund = entry.getValue();
             if (totalRefund <= 0L) {
@@ -202,8 +222,14 @@ public class ChunkClaimEconomyHandler {
         }
 
         PENDING_SESSIONS.remove(player.getUUID());
-        int unitPrice = getClaimPrice();
-        if (unitPrice <= 0) {
+        MinecraftServer server = player.serverLevel().getServer();
+        if (!session.prompted || server.getTickCount() - session.promptedTick > getConfirmTimeoutTicks()) {
+            ChunkClaimEconomyNetwork.sendToast(player, MSG_CONFIRM_TIMEOUT);
+            return;
+        }
+        int unitPrice = session.unitPrice;
+        if (unitPrice <= 0 || unitPrice != getClaimPrice()) {
+            ChunkClaimEconomyNetwork.sendToast(player, MSG_CHANGED);
             return;
         }
 
@@ -214,20 +240,32 @@ public class ChunkClaimEconomyHandler {
         }
 
         ChunkTeamData teamData = FTBChunksAPI.api().getManager().getOrCreateData(teamOpt.get());
-        List<ChunkKey> targets = new ArrayList<>();
-        for (ChunkKey key : session.claims) {
-            if (FTBChunksAPI.api().getManager().getChunk(key.toChunkPos()) == null) {
-                targets.add(key);
-            }
+        // Match FTB Chunks' explicit team selection, including the operator override.
+        if (!player.hasPermissions(2) && (!teamData.isTeamMember(player.getUUID())
+                || FTBTeamsAPI.api().getManager().getTeamForPlayer(player)
+                        .filter(team -> team.getId().equals(session.teamId)).isEmpty())) {
+            ChunkClaimEconomyNetwork.sendToast(player, MSG_CHANGED);
+            return;
         }
 
+        ChunkClaimEconomySavedData savedData = ChunkClaimEconomySavedData.get(server);
+        List<ChunkDimPos> targets = new ArrayList<>();
+        for (ChunkDimPos pos : session.claims) {
+            if (!savedData.isPending(pos) && FTBChunksAPI.api().getManager().getChunk(pos) == null) {
+                targets.add(pos);
+            }
+        }
         if (targets.isEmpty()) {
             ChunkClaimEconomyNetwork.sendToast(player, MSG_NO_VALID_CHUNKS);
             return;
         }
 
-        ChunkClaimEconomySavedData savedData = ChunkClaimEconomySavedData.get(player.serverLevel().getServer());
-        int maxCost = safeMultiply(unitPrice, targets.size());
+        long total = (long) unitPrice * targets.size();
+        if (total > Integer.MAX_VALUE) {
+            ChunkClaimEconomyNetwork.sendToast(player, MSG_TOO_EXPENSIVE);
+            return;
+        }
+        int maxCost = (int) total;
         BankAccount account = Numismatics.BANK.getOrCreateAccount(player.getUUID(), BankAccount.Type.PLAYER);
         NumismaticsAccountHelper.repairNegativeBalance(account);
         if (!account.deduct(maxCost, false)) {
@@ -236,60 +274,38 @@ public class ChunkClaimEconomyHandler {
         }
 
         UUID playerId = player.getUUID();
-        List<ChunkKey> actualTargets = List.of();
-        Throwable failure = null;
-        try {
-            BYPASS_CLAIMS.put(playerId, new HashSet<>(targets));
-            CommandSourceStack source = player.createCommandSourceStack();
-            for (ChunkKey key : targets) {
-                try {
-                    teamData.claim(source, key.toChunkPos(), false);
-                } catch (Throwable t) {
-                    failure = appendFailure(failure, t);
-                }
-            }
-        } catch (Throwable t) {
-            failure = appendFailure(failure, t);
-        } finally {
-            BYPASS_CLAIMS.remove(playerId);
-
+        for (ChunkDimPos pos : targets) {
+            savedData.reserveClaim(pos, playerId, unitPrice, session.teamId);
+        }
+        int successCount = 0;
+        int pendingCount = 0;
+        RuntimeException failure = null;
+        CommandSourceStack source = player.createCommandSourceStack();
+        for (ChunkDimPos pos : targets) {
             try {
-                actualTargets = getActuallyClaimedTargets(targets, session.teamId);
-            } catch (Throwable t) {
-                failure = appendFailure(failure, t);
-                actualTargets = List.of();
+                BYPASS_CLAIMS.put(playerId, new ClaimAttempt(pos, session.teamId));
+                teamData.claim(source, pos, false);
+            } catch (RuntimeException ex) {
+                failure = appendFailure(failure, ex);
+            } finally {
+                BYPASS_CLAIMS.remove(playerId);
             }
 
-            for (ChunkKey key : actualTargets) {
-                try {
-                    savedData.recordClaim(key.toChunkPos(), playerId, unitPrice);
-                } catch (Throwable t) {
-                    failure = appendFailure(failure, t);
+            // An event listener may throw after the claim was already registered.
+            // Only final ownership determines payment, independently for each chunk.
+            try {
+                UUID owner = ownerOf(pos);
+                savedData.settleClaim(pos, owner);
+                if (session.teamId.equals(owner)) {
+                    successCount++;
                 }
-            }
-
-            int spent = safeMultiply(unitPrice, actualTargets.size());
-            int refund = Math.max(0, maxCost - spent);
-            if (refund > 0) {
-                boolean needsPendingRefund = false;
-                try {
-                    needsPendingRefund = !NumismaticsAccountHelper.deposit(account, refund);
-                } catch (Throwable t) {
-                    failure = appendFailure(failure, t);
-                    needsPendingRefund = true;
-                }
-                if (needsPendingRefund) {
-                    try {
-                        savedData.addPendingRefund(playerId, refund);
-                    } catch (Throwable pendingRefundFailure) {
-                        failure = appendFailure(failure, pendingRefundFailure);
-                    }
-                }
+            } catch (RuntimeException ex) {
+                pendingCount++;
+                failure = appendFailure(failure, ex);
             }
         }
 
-        int successCount = actualTargets.size();
-        int spent = safeMultiply(unitPrice, successCount);
+        long spent = (long) unitPrice * successCount;
         if (failure != null) {
             GuGuAddons.LOGGER.error("Chunk claim session {} for player {} encountered an error; final ownership "
                     + "settlement was attempted", sessionId, playerId, failure);
@@ -300,7 +316,9 @@ public class ChunkClaimEconomyHandler {
                 Integer.toString(successCount),
                 Integer.toString(targets.size()),
                 formatSpurs(spent));
-        if (failure != null) {
+        if (pendingCount > 0) {
+            ChunkClaimEconomyNetwork.sendToast(player, MSG_PENDING);
+        } else if (failure != null) {
             sendProcessingFailure(player);
         }
     }
@@ -309,26 +327,12 @@ public class ChunkClaimEconomyHandler {
         ChunkClaimEconomyNetwork.sendToast(player, MSG_PROCESSING_FAILED);
     }
 
-    private static List<ChunkKey> getActuallyClaimedTargets(List<ChunkKey> targets, UUID teamId) throws Throwable {
-        List<ChunkKey> actualTargets = new ArrayList<>();
-        Throwable failure = null;
-        for (ChunkKey key : targets) {
-            try {
-                ClaimedChunk claimedChunk = FTBChunksAPI.api().getManager().getChunk(key.toChunkPos());
-                if (claimedChunk != null && teamId.equals(claimedChunk.getTeamData().getTeam().getId())) {
-                    actualTargets.add(key);
-                }
-            } catch (Throwable t) {
-                failure = appendFailure(failure, t);
-            }
-        }
-        if (failure != null) {
-            throw failure;
-        }
-        return actualTargets;
+    private static UUID ownerOf(ChunkDimPos pos) {
+        ClaimedChunk chunk = FTBChunksAPI.api().getManager().getChunk(pos);
+        return chunk == null ? null : chunk.getTeamData().getTeam().getId();
     }
 
-    private static Throwable appendFailure(Throwable current, Throwable next) {
+    private static RuntimeException appendFailure(RuntimeException current, RuntimeException next) {
         if (current == null) {
             return next;
         }
@@ -362,14 +366,6 @@ public class ChunkClaimEconomyHandler {
         return Config.getConfiguredFtbChunksClaimConfirmTimeoutTicks();
     }
 
-    private static int safeMultiply(int left, int right) {
-        if (left <= 0 || right <= 0) {
-            return 0;
-        }
-        long value = (long) left * right;
-        return (int) Math.min(Integer.MAX_VALUE, value);
-    }
-
     private static String formatSpurs(long amount) {
         return String.format(Locale.ROOT, "%,d sp", Math.max(0L, amount));
     }
@@ -378,12 +374,13 @@ public class ChunkClaimEconomyHandler {
         private final int id;
         private final UUID playerId;
         private final UUID teamId;
-        private final LinkedHashSet<ChunkKey> claims = new LinkedHashSet<>();
+        private final LinkedHashSet<ChunkDimPos> claims = new LinkedHashSet<>();
         private final long captureStartTick;
 
         private long promptAtTick;
         private boolean prompted;
         private long promptedTick;
+        private int unitPrice;
 
         private PendingClaimSession(int id, UUID playerId, UUID teamId, long tick) {
             this.id = id;
@@ -396,13 +393,6 @@ public class ChunkClaimEconomyHandler {
         }
     }
 
-    private record ChunkKey(net.minecraft.resources.ResourceKey<Level> dimension, int x, int z) {
-        private static ChunkKey from(ChunkDimPos pos) {
-            return new ChunkKey(pos.dimension(), pos.x(), pos.z());
-        }
-
-        private ChunkDimPos toChunkPos() {
-            return new ChunkDimPos(dimension, x, z);
-        }
+    private record ClaimAttempt(ChunkDimPos pos, UUID teamId) {
     }
 }
