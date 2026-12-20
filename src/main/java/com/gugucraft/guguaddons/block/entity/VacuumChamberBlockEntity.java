@@ -66,6 +66,7 @@ public class VacuumChamberBlockEntity extends BasinOperatingBlockEntity {
 
     public int runningTicks;
     public int processingTicks = -1;
+    private int processingDuration;
     public boolean running;
 
     private SmartFluidTankBehaviour outputTank;
@@ -92,6 +93,16 @@ public class VacuumChamberBlockEntity extends BasinOperatingBlockEntity {
         fluidCapability = new CombinedTankWrapper(outputTank.getCapability(), inputTank.getCapability());
     }
 
+    private boolean hasProcessingSpeed() {
+        return getSpeed() != 0 && isSpeedRequirementFulfilled();
+    }
+
+    private int durationAt(float speed) {
+        int duration = currentRecipe instanceof StandardProcessingRecipe<?> recipe ? recipe.getProcessingDuration() : 0;
+        int base = duration > 0 ? Mth.ceil(duration / 100f * 15) : 15;
+        return Mth.clamp(Mth.log2(Math.max(1, (int) (512 / speed))) * base + 1, 1, 512);
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -105,7 +116,7 @@ public class VacuumChamberBlockEntity extends BasinOperatingBlockEntity {
         }
 
         float speed = Math.abs(getSpeed());
-        if (!running || level == null) {
+        if (!running || level == null || (runningTicks <= 20 && !hasProcessingSpeed())) {
             return;
         }
 
@@ -114,17 +125,9 @@ public class VacuumChamberBlockEntity extends BasinOperatingBlockEntity {
         }
 
         if ((!level.isClientSide || isVirtual()) && runningTicks == 20) {
-            if (processingTicks < 0) {
-                float recipeSpeed = 1;
-                if (currentRecipe instanceof StandardProcessingRecipe<?> processingRecipe) {
-                    int duration = processingRecipe.getProcessingDuration();
-                    if (duration != 0) {
-                        recipeSpeed = duration / 100f;
-                    }
-                }
-
-                processingTicks = Mth.clamp((Mth.log2((int) (512 / speed))) * Mth.ceil(recipeSpeed * 15) + 1, 1, 512);
-
+            int duration = durationAt(speed);
+            if (processingTicks <= 0 || processingDuration <= 0) {
+                processingTicks = processingDuration = duration;
                 getBasin().ifPresent(basin -> {
                     Couple<SmartFluidTankBehaviour> tanks = basin.getTanks();
                     if (!tanks.getFirst().isEmpty() || !tanks.getSecond().isEmpty()) {
@@ -133,8 +136,12 @@ public class VacuumChamberBlockEntity extends BasinOperatingBlockEntity {
                     }
                 });
             } else {
-                processingTicks--;
-                if (processingTicks == 0) {
+                if (duration != processingDuration) {
+                    // Keep the completed fraction when the motor changes gear or resumes.
+                    processingTicks = Mth.ceil((double) processingTicks * duration / processingDuration);
+                    processingDuration = duration;
+                }
+                if (--processingTicks == 0) {
                     runningTicks++;
                     processingTicks = -1;
                     applyBasinRecipe();
@@ -150,7 +157,7 @@ public class VacuumChamberBlockEntity extends BasinOperatingBlockEntity {
 
     @Override
     protected void applyBasinRecipe() {
-        if (currentRecipe == null) {
+        if (currentRecipe == null || !hasProcessingSpeed()) {
             return;
         }
         if (!MachineRecipeStageManager.canProcess(this, currentRecipe)) {
@@ -375,6 +382,7 @@ public class VacuumChamberBlockEntity extends BasinOperatingBlockEntity {
         running = tag.getBoolean("Running");
         runningTicks = tag.getInt("Ticks");
         processingTicks = tag.getInt("ProcessingTicks");
+        processingDuration = tag.getInt("ProcessingDuration");
         pressurizingMode = tag.getBoolean("PressurizingMode");
         super.read(tag, registries, clientPacket);
 
@@ -388,13 +396,14 @@ public class VacuumChamberBlockEntity extends BasinOperatingBlockEntity {
         tag.putBoolean("Running", running);
         tag.putInt("Ticks", runningTicks);
         tag.putInt("ProcessingTicks", processingTicks);
+        tag.putInt("ProcessingDuration", processingDuration);
         tag.putBoolean("PressurizingMode", pressurizingMode);
         super.write(tag, registries, clientPacket);
     }
 
     @Override
     public void startProcessingBasin() {
-        if (running && runningTicks <= 20) {
+        if (!hasProcessingSpeed() || (running && runningTicks <= 20)) {
             return;
         }
         super.startProcessingBasin();
@@ -405,6 +414,9 @@ public class VacuumChamberBlockEntity extends BasinOperatingBlockEntity {
 
     @Override
     public boolean continueWithPreviousRecipe() {
+        if (!hasProcessingSpeed()) {
+            return false;
+        }
         runningTicks = 20;
         return true;
     }

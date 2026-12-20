@@ -174,7 +174,7 @@ public class UnknownBagItem extends Item {
             this.withinLimits = baseBytes >= 0L && stored.size() <= MAX_STORED_ENTRIES;
 
             for (ItemStack storedStack : stored) {
-                long serializedBytes = measureEntry(storedStack.saveOptional(registries));
+                long serializedBytes = measureEntry(storedStack, registries);
                 entryBytes.add(serializedBytes);
                 if (serializedBytes < 0L || !canAddCurrentPayload(serializedBytes)) {
                     withinLimits = false;
@@ -210,7 +210,7 @@ public class UnknownBagItem extends Item {
                 int moved = Math.min(space, remaining.getCount());
                 ItemStack updatedStack = storedStack.copy();
                 updatedStack.grow(moved);
-                long updatedBytes = measureEntry(updatedStack.saveOptional(registries));
+                long updatedBytes = measureEntry(updatedStack, registries);
                 if (updatedBytes < 0L) {
                     return false;
                 }
@@ -233,7 +233,7 @@ public class UnknownBagItem extends Item {
                 }
 
                 appendedStack = remaining.copy();
-                appendedBytes = measureEntry(appendedStack.saveOptional(registries));
+                appendedBytes = measureEntry(appendedStack, registries);
                 if (appendedBytes < 0L || !UnknownBagItem.canAddPayload(candidatePayloadBytes, appendedBytes)) {
                     return false;
                 }
@@ -306,8 +306,13 @@ public class UnknownBagItem extends Item {
         return measureNbt(output -> NbtIo.write(customData, output));
     }
 
-    private static long measureEntry(Tag entry) {
-        return measureNbt(entry::write);
+    private static long measureEntry(ItemStack stack, HolderLookup.Provider registries) {
+        try {
+            return measureNbt(stack.saveOptional(registries)::write);
+        } catch (RuntimeException invalidComponents) {
+            // Reject the candidate before committing the bag or removing the source.
+            return -1L;
+        }
     }
 
     private static long measureNbt(NbtWriter writer) {

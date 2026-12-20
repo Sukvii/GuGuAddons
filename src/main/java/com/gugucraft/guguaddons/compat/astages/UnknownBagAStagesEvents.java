@@ -31,6 +31,11 @@ public final class UnknownBagAStagesEvents {
         }
 
         ItemEntity itemEntity = event.getItemEntity();
+        // NeoForge fires Pre before vanilla enforces delay and exclusive pickup.
+        if (event.canPickup().isFalse() || !itemEntity.isAlive() || itemEntity.hasPickUpDelay()
+                || (itemEntity.getTarget() != null && !player.getUUID().equals(itemEntity.getTarget()))) {
+            return;
+        }
         ItemStack stack = itemEntity.getItem();
         if (stack.isEmpty() || stack.is(ModItems.UNKNOWN_BAG.get())) {
             return;

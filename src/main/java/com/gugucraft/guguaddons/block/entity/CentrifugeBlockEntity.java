@@ -57,10 +57,12 @@ public class CentrifugeBlockEntity extends KineticBlockEntity {
     private SmartFluidTankBehaviour outputTank;
     private IFluidHandler fluidCapability;
 
-    private CentrifugationRecipe activeRecipe;
+    private RecipeHolder<CentrifugationRecipe> activeRecipe;
+    private long nextRecipeCheck;
     private int processingTicks;
     private int basins;
     private boolean contentsChanged = true;
+    private boolean applyingRecipe;
 
     public CentrifugeBlockEntity(BlockPos pos, BlockState state) {
         this(ModBlockEntities.CENTRIFUGE.get(), pos, state);
@@ -91,8 +93,10 @@ public class CentrifugeBlockEntity extends KineticBlockEntity {
 
     private void onContentsChanged() {
         contentsChanged = true;
-        setChanged();
-        sendData();
+        if (!applyingRecipe) {
+            setChanged();
+            sendData();
+        }
     }
 
     @Override
@@ -108,17 +112,27 @@ public class CentrifugeBlockEntity extends KineticBlockEntity {
             return;
         }
 
-        if (contentsChanged) {
-            if (activeRecipe != null && !CentrifugationRecipe.match(this, activeRecipe)) {
+        // Input/output changes wake the machine immediately. Stage, owner and data
+        // reloads can change without touching either inventory, so retry periodically.
+        long now = level.getGameTime();
+        boolean checkRecipe = contentsChanged || now >= nextRecipeCheck;
+        if (checkRecipe) {
+            if (activeRecipe != null && (!recipeStillAllowed()
+                    || (contentsChanged && !CentrifugationRecipe.match(this, activeRecipe.value())))) {
                 resetProcessing();
+                sendData();
             }
             contentsChanged = false;
+            nextRecipeCheck = now + 20;
         }
 
         if (activeRecipe == null) {
+            if (!checkRecipe) {
+                return;
+            }
             activeRecipe = findMatchingRecipe();
             if (activeRecipe != null) {
-                processingTicks = Math.max(activeRecipe.getProcessingDuration(), 1);
+                processingTicks = Math.max(activeRecipe.value().getProcessingDuration(), 1);
                 sendData();
             } else if (processingTicks != 0) {
                 processingTicks = 0;
@@ -128,7 +142,7 @@ public class CentrifugeBlockEntity extends KineticBlockEntity {
         }
 
         float speed = Math.abs(getSpeed());
-        if (speed < activeRecipe.getMinimalRPM()) {
+        if (speed < activeRecipe.value().getMinimalRPM()) {
             return;
         }
 
@@ -137,15 +151,24 @@ public class CentrifugeBlockEntity extends KineticBlockEntity {
             return;
         }
 
-        if (CentrifugationRecipe.apply(this, activeRecipe)) {
+        // Input, output and tank handlers all notify during one batch. Only
+        // publish the final state, never an intermediate inventory snapshot.
+        applyingRecipe = true;
+        try {
+            if (recipeStillAllowed() && CentrifugationRecipe.apply(this, activeRecipe.value())) {
+                setChanged();
+            }
+        } finally {
+            applyingRecipe = false;
             resetProcessing();
             contentsChanged = true;
-            setChanged();
-            sendData();
-        } else {
-            resetProcessing();
             sendData();
         }
+    }
+
+    private boolean recipeStillAllowed() {
+        return level.getRecipeManager().byKey(activeRecipe.id()).orElse(null) == activeRecipe
+                && MachineRecipeStageManager.canProcess(this, activeRecipe);
     }
 
     private void resetProcessing() {
@@ -153,7 +176,7 @@ public class CentrifugeBlockEntity extends KineticBlockEntity {
         processingTicks = 0;
     }
 
-    private CentrifugationRecipe findMatchingRecipe() {
+    private RecipeHolder<CentrifugationRecipe> findMatchingRecipe() {
         if (level == null) {
             return null;
         }
@@ -161,7 +184,7 @@ public class CentrifugeBlockEntity extends KineticBlockEntity {
         @SuppressWarnings("unchecked")
         RecipeType<CentrifugationRecipe> recipeType =
                 (RecipeType<CentrifugationRecipe>) (RecipeType<?>) ModRecipes.CENTRIFUGATION.getType();
-        CentrifugationRecipe bestMatch = null;
+        RecipeHolder<CentrifugationRecipe> bestMatch = null;
         int bestWeight = Integer.MIN_VALUE;
         for (RecipeHolder<CentrifugationRecipe> holder : level.getRecipeManager()
                 .getAllRecipesFor(recipeType)) {
@@ -170,7 +193,7 @@ public class CentrifugeBlockEntity extends KineticBlockEntity {
                     && MachineRecipeStageManager.canProcess(this, holder)) {
                 int weight = recipeWeight(recipe);
                 if (weight > bestWeight) {
-                    bestMatch = recipe;
+                    bestMatch = holder;
                     bestWeight = weight;
                 }
             }
@@ -424,9 +447,9 @@ public class CentrifugeBlockEntity extends KineticBlockEntity {
                         .withStyle(ChatFormatting.GRAY))
                 .forGoggles(tooltip);
 
-        if (activeRecipe != null && Math.abs(getSpeed()) < activeRecipe.getMinimalRPM()) {
+        if (activeRecipe != null && Math.abs(getSpeed()) < activeRecipe.value().getMinimalRPM()) {
             CreateLang.builder()
-                    .add(Component.translatable("tooltip.guguaddons.centrifuge.minimal_rpm", activeRecipe.getMinimalRPM())
+                    .add(Component.translatable("tooltip.guguaddons.centrifuge.minimal_rpm", activeRecipe.value().getMinimalRPM())
                             .withStyle(ChatFormatting.RED))
                     .forGoggles(tooltip);
         }
